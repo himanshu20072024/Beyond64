@@ -10,3 +10,7 @@ Next up are password-protected private rooms and authoritative gameplay.
 **Multiplayer** — Authoritative Chess.js, original SVG board, draw offers, resignation, rematches and reconnect. Ten backend and two Chrome tests passed, including a three-browser game with click, drag, reload and draw. Build passed. Next, clocks.
 
 **Clocks** — All presets, custom times, increment, authoritative flag fall and low-time warnings. 13 backend tests, one frontend unit test, two browser tests and build passed. Next, account sessions.
+
+**Accounts in progress** — Registration, session rotation, logout and editable profiles implemented. Production frontend builds. MongoDB integration verification pending the local binary download.
+
+**Accounts verified** — Three MongoDB-backed account tests and the registration/profile/login browser flow passed. A first-download lock race affected one earlier run. Tests now run files sequentially. Next, matchmaking.

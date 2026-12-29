@@ -13,3 +13,7 @@ Run `npm test` in backend. Run `npm run build` and `npm run e2e` in frontend wit
 ## Private rooms
 
 Use separate browser profiles to test two seats. Share the generated ID and the appropriate password privately. Rooms live in the running server process. An empty waiting seat expires after 30 minutes.
+
+## Accounts
+
+Run `npm run setup` once in backend. With blank `MONGODB_URI`, development starts a loopback MongoDB replica set in `backend/.local-data`. The first start downloads MongoDB. Set a replica-set URI for an external database. Tests use isolated temporary databases.

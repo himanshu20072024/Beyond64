@@ -1,3 +1,4 @@
+import { connectDatabase } from "./db/index.js"
 import http from "node:http"
 import { pathToFileURL } from "node:url"
 import { Server } from "socket.io"
@@ -15,20 +16,28 @@ export function createServer() {
     cors: { origin: config.CORS_ORIGIN, credentials: true },
     allowRequest: (req, done) => done(null, req.headers.origin === config.CORS_ORIGIN)
   })
+  app.locals.io = io
   connectSockets(io, store)
   return { server, app, io, store, close: () => new Promise(resolve => io.close(resolve)) }
 }
 
 export async function start() {
+  const closeDb = await connectDatabase()
   const runtime = createServer()
   runtime.server.listen(config.PORT, () => {
     console.log(JSON.stringify({ event: "listening", port: config.PORT }))
   })
   async function shutdown() {
     await runtime.close()
+    await closeDb()
   }
   process.once("SIGINT", shutdown)
   process.once("SIGTERM", shutdown)
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await start()
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  start().catch(error => {
+    console.error(JSON.stringify({event:"startup_failed",type:error.name,hint:"Check MongoDB replica set and environment settings."}))
+    process.exitCode = 1
+  })
+}

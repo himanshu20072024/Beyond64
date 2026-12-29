@@ -9,7 +9,15 @@ export function connectSockets(io, store) {
   io.httpServer.once("close", () => clearInterval(timer))
   io.use(socketAuth)
   io.on("connection", socket => {
-    const { user } = socket.data
+    const { user, sid, exp } = socket.data
+    if (sid) {
+      socket.join("session:" + sid)
+      const timeout = setTimeout(() => {
+        socket.emit("session:expired")
+        socket.disconnect(true)
+      }, Math.min(2147483647,Math.max(0,exp*1000 - Date.now())))
+      socket.once("disconnect",() => clearTimeout(timeout))
+    }
     const tabs = store.online.get(user.id) || new Set()
     tabs.add(socket.id)
     store.online.set(user.id, tabs)

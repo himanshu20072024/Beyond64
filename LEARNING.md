@@ -15,3 +15,11 @@ The server owns a Chess instance per game. A FEN describes a position, but repet
 ## Clocks
 
 A clock stores a budget per side and the monotonic timestamp when the turn started. Elapsed time is subtracted on demand. A legal move banks the increment and starts the other side. A periodic check catches timeouts without moves. Every action checks again so a late move cannot beat that check. Clients count down locally from each snapshot and may lag by network transit time.
+
+## Accounts
+
+Passwords are hashed with bcrypt. A short-lived access JWT names the user and session. The signed refresh cookie carries a random nonce. A refresh succeeds only if the database still contains that nonce, and replaces it atomically. Logging out removes the session and disconnects its sockets. HTTP-only cookies keep these values out of React state. Both HTTP writes and WebSocket handshakes check the exact browser origin.
+
+## Local data
+
+The development launcher binds a real MongoDB process to loopback. A replica set lets MongoDB commit related writes as a unit. Automated tests always select a temporary replica set, even when a development database URI is present.

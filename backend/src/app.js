@@ -6,7 +6,7 @@ import helmet from "helmet"
 import { rateLimit } from "express-rate-limit"
 import { config, v1 } from "./constants.js"
 import { handleError } from "./middlewares/error.middleware.js"
-import { guest } from "./services/session.service.js"
+import users from "./routes/user.routes.js"
 import { failure, success } from "./utils/ApiResponse.js"
 
 export function createApp(store) {
@@ -25,7 +25,7 @@ export function createApp(store) {
   app.use(express.json({ limit: "24kb" }), cookieParser())
   app.use(v1 + "/rooms", rooms)
   app.get(v1 + "/health", (req, res) => res.json(success({ status: "up" })))
-  app.get(v1 + "/users/session", (req, res) => res.json(success(guest(req.cookies.guest, res))))
+  app.use(v1 + "/users", users)
   app.use((req, res) => res.status(404).json(failure("Endpoint not found.")))
   app.use(handleError)
   return app

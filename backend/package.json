@@ -4,7 +4,7 @@
   "description": "",
   "main": "src/index.js",
   "scripts": {
-    "test": "vitest run",
+    "test": "vitest run --no-file-parallelism",
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
     "setup": "node scripts/setup.js"

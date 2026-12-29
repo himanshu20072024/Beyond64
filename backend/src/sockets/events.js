@@ -11,6 +11,7 @@ export function register(socket, store) {
     socket.on(event, async (payload, ack) => {
       if (typeof ack !== "function") return
       try {
+        ensure(!socket.data.exp || socket.data.exp*1000 > Date.now(), 401, "Session expired.")
         const key = socket.handshake.address + "/" + event
         let bucket = store.attempts.get(key)
         if (!bucket || bucket.until <= Date.now()) {
