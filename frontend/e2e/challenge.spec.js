@@ -34,5 +34,18 @@ for (const direct of [false,true]) test(direct ? "direct challenge" : "public ch
   first.once("dialog",dialog => dialog.accept())
   await first.getByText("Resign").click()
   await expect(second.getByRole("dialog")).toContainText("Resignation")
+  await expect(second.getByRole("dialog").getByText("Review game")).toBeVisible()
+  if (!direct) {
+    await expect(second.getByRole("dialog")).toContainText("Rating change +")
+    await second.getByRole("dialog").getByText("Review game").click()
+    await expect(second.getByText("Download PGN")).toBeVisible()
+    const file = second.waitForEvent("download")
+    await second.getByText("Download PGN").click()
+    expect((await file).suggestedFilename()).toMatch(/\.pgn$/)
+    await second.locator("nav").getByText("Match History").click()
+    await expect(second.getByText("Won vs PublicOne")).toBeVisible()
+    await second.locator("nav").getByText("Leaderboard").click()
+    await expect(second.getByText("PublicOne",{exact:true})).toBeVisible()
+  }
   await Promise.all([first.close(),second.close()])
 })

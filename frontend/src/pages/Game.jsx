@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom"
 import { useState } from "react"
 import { useSelector } from "react-redux"
 import { ArrowUpDown } from "lucide-react"
@@ -23,6 +24,11 @@ export default function Game({ room }) {
   const card = side => <PlayerCard side={side} room={room} me={me}><ChessClock room={room} side={side}/></PlayerCard>
   const status = result ? result.score + " · " + result.reason :
     turn === me ? "Your move" : (turn === "w" ? "White" : "Black") + " to move"
+  const delta = result?.changes?.[me]
+  const review = me && !user.guest && result?.changes && <>
+    {room.rated && <b className="accent">Rating change {delta > 0 ? "+" : ""}{delta}</b>}
+    <Link className="secondary" to={"/analysis/"+id}>Review game</Link>
+  </>
   const again = me && !room.departed && <button className="primary" disabled={rematch === me}
     onClick={() => act("rematch")}>{!rematch ? "Request rematch" : rematch === me ? "Rematch requested" : "Accept rematch"}</button>
   return <section className="match">
@@ -50,9 +56,10 @@ export default function Game({ room }) {
           <button onClick={() => confirm("Resign this game?") && act("resign")}>Resign</button>
         </div>
       </>}
+      {review}
       {result && again}
     </section>
     {result && !dismissed && <Modal title={result.winner ? (result.winner === "w" ? "White wins" : "Black wins") : "Draw"}
-      close={() => dismiss(true)}><p>{status}</p>{again}</Modal>}
+      close={() => dismiss(true)}><p>{status}</p>{review}{again}</Modal>}
   </section>
 }

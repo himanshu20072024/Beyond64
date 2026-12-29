@@ -5,6 +5,7 @@ import { Chess } from "chess.js"
 import { ArrowUpDown, RotateCcw, Undo2, LockKeyhole, UserRoundPlus, Swords, ArrowRight, Clock3 } from "lucide-react"
 import ChessBoard from "../components/ChessBoard"
 import TimePicker from "../components/Common/TimePicker"
+import History from "./History"
 import { Stats } from "./Profile"
 
 function opening() {
@@ -59,6 +60,6 @@ export default function Home() {
         </div>
       </section>
     </div>
-    {user && !user.guest && <section className="stack mt-12"><h2>Your performance</h2><Stats user={user}/></section>}
+    {user && !user.guest && <section className="stack mt-12"><h2>Your performance</h2><Stats user={user}/><History recent/></section>}
   </div>
 }

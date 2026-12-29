@@ -1,3 +1,4 @@
+import { resultWriter } from "./services/history.service.js"
 import { connectDatabase } from "./db/index.js"
 import http from "node:http"
 import { pathToFileURL } from "node:url"
@@ -24,11 +25,13 @@ export function createServer() {
 export async function start() {
   const closeDb = await connectDatabase()
   const runtime = createServer()
+  runtime.io.results = resultWriter(runtime.io)
   runtime.server.listen(config.PORT, () => {
     console.log(JSON.stringify({ event: "listening", port: config.PORT }))
   })
   async function shutdown() {
     await runtime.close()
+    await runtime.io.results.drain()
     await closeDb()
   }
   process.once("SIGINT", shutdown)

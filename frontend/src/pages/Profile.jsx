@@ -1,3 +1,4 @@
+import History from "./History"
 import { useState } from "react"
 import { useParams, Link } from "react-router-dom"
 import { useDispatch, useSelector } from "react-redux"
@@ -49,6 +50,7 @@ export default function Profile() {
       <div className="row flex-wrap justify-between">{Object.entries(player.ratings).map(([key,value]) =>
         <div key={key} className="capitalize"><p>{key}</p><h2>{value}</h2></div>)}</div>
       <Stats user={player}/>
+      {!username && <History recent/>}
     </>}
     {username && current?.id !== player.id && player.online &&
       <Link className="primary" to={"/friends?user="+player.username}>Challenge player</Link>}

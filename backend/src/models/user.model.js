@@ -13,6 +13,7 @@ const schema = new mongoose.Schema({
   avatar:{type:String, default:"mint"},
   bio:{type:String, default:""},
   ratings:{bullet:rating, blitz:rating, rapid:rating},
+  ratedGames:{bullet:count,blitz:count,rapid:count},
   stats:{wins:count, losses:count, draws:count, games:count}
 },{timestamps:true})
 for (const speed of ["rapid","blitz","bullet"]) schema.index({["ratings."+speed]:-1,key:1})

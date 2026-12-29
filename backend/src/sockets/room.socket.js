@@ -6,6 +6,7 @@ import { finish, expire } from "../services/game.service.js"
 import { empty } from "./events.js"
 
 export function publish(io, room) {
+  io.results?.enqueue(room)
   for (const id of members(room)) io.in(id).socketsJoin(room.id)
   io.to(room.id).emit("room:state", view(room))
 }

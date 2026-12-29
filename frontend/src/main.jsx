@@ -20,6 +20,12 @@ async function connect() {
   } catch (error) { set({ error:message(error) }) }
 }
 
+socket.on("account:state",user => set({user}))
+socket.on("game:saved",({id,changes}) => {
+  const {room} = store.getState()
+  if (room?.game?.id === id) set({room:{...room,game:{...room.game,result:{...room.game.result,changes}}}})
+})
+socket.on("game:unsaved",() => window.dispatchEvent(new CustomEvent("notice",{detail:"Game could not be saved."})))
 socket.on("challenges",items => set({challenges:items.map(c => ({...c,until:Date.now()+c.remaining}))}))
 socket.on("room:state", room => set({ room:room && { ...room, received:performance.now() } }))
 socket.on("presence", online => set({ online, error:"" }))

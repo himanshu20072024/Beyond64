@@ -27,3 +27,7 @@ The development launcher binds a real MongoDB process to loopback. A replica set
 ## Pairing
 
 Each challenge has an owner, optional target and expiry. A public decline hides only that invitation for one player. Accepting rechecks identity and availability, removes conflicting invitations and reserves both seats without yielding. JavaScript runs this section to completion before another handler can run in the same process. Multiple server processes would need a shared atomic reservation.
+
+## Saving a game
+
+The writer freezes a completed game into a record before a rematch can swap colours. MongoDB uses the game ID as a unique primary key. One transaction inserts that record, increments both accounts’ statistics and updates the selected speed rating for a public match. Elo predicts a score between zero and one from the rating gap. Multiply actual minus expected by K, round once, and apply opposite changes. At 1200 vs 1200 with K equal to 32, a win moves the ratings by 16 points each.
