@@ -119,6 +119,7 @@ Connect with credentials to the default namespace after establishing the HTTP se
 
 | Client event | Fields and outcome |
 | --- | --- |
+| `presence:watch` | `ids` replaces this socket’s watch list with up to ten account IDs. Returns their current online flags. Send an empty list when leaving search or profile |
 | `room:create` | `name, playerPassword, spectatorPassword, colour, control, mode, consent`. Returns room ID. Ten attempts/minute per IP |
 | `room:join` | `id, password, colour, consent`. Returns ID on authorized entry. Fifteen attempts/minute per IP |
 | `room:leave` | `{}`. A player forfeits an active game. Spectators leave independently |
@@ -131,6 +132,7 @@ Room names use 2–48 characters. The two passwords must differ and contain 4–
 | Server event | Payload |
 | --- | --- |
 | `presence` | Number of distinct connected identities, including guests |
+| `presence:change` | `id, online` for a watched player when their first tab connects or their last tab disconnects |
 | `room:state` | Full safe room snapshot, or null on exit. Includes seats, creator, spectator count, FEN, SAN moves, version, clocks in milliseconds, offers and result when present |
 | `challenges` | Replacement list for this user with remaining milliseconds, category, rating, ownership, colour and rated flag |
 | `account:state` | Updated profile after a result commits |

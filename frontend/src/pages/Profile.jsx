@@ -4,6 +4,7 @@ import { useParams, Link } from "react-router-dom"
 import { useDispatch, useSelector } from "react-redux"
 import { update } from "../store"
 import { api } from "../services/api"
+import usePresence from "../hooks/usePresence"
 import useApi from "../hooks/useApi"
 import { Field, Form, toast } from "../components/Common"
 
@@ -38,6 +39,7 @@ export default function Profile() {
   const current = useSelector((s) => s.user)
   const other = useApi(username ? "/users/profile/" + encodeURIComponent(username) : null)
   const player = username ? other.data : current
+  const isOnline = usePresence(other.data ? [other.data] : null)
   const [editing, setEditing] = useState(false)
   const dispatch = useDispatch()
   if (!player) return <p>{other.error || "Loading player…"}</p>
@@ -60,7 +62,7 @@ export default function Profile() {
         <div>
           <h2>{player.displayName}</h2>
           <p>
-            @{player.username} · {username && !player.online ? "Offline" : "Online"}
+            @{player.username} · {username && !isOnline(player) ? "Offline" : "Online"}
           </p>
         </div>
       </div>
@@ -101,7 +103,7 @@ export default function Profile() {
           {!username && <History recent />}
         </>
       )}
-      {username && current?.id !== player.id && player.online && (
+      {username && current?.id !== player.id && isOnline(player) && (
         <Link className="primary" to={"/friends?user=" + player.username}>
           Challenge player
         </Link>

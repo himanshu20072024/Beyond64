@@ -1,3 +1,4 @@
+import { presenceEvents, publishPresence } from "./presence.socket.js"
 import { removeChallenges } from "../services/matchmaking.service.js"
 import { matchmakingEvents, notifyPlayers, expireChallenges } from "./matchmaking.socket.js"
 import { gameEvents } from "./game.socket.js"
@@ -32,8 +33,10 @@ export function connectSockets(io, store) {
     store.online.set(user.id, tabs)
     socket.join(user.id)
     io.emit("presence", store.online.size)
+    if (tabs.size === 1) publishPresence(io, user, true)
 
     const context = { on: register(socket, store), user, io, store }
+    presenceEvents(socket, context)
     roomEvents(context)
     gameEvents(context)
     matchmakingEvents(context)
@@ -41,6 +44,7 @@ export function connectSockets(io, store) {
       tabs.delete(socket.id)
       if (tabs.size) return
       store.online.delete(user.id)
+      publishPresence(io, user, false)
       if (!user.guest) {
         removeChallenges(store, user.id)
         store.notify()

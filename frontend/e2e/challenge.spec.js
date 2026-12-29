@@ -24,6 +24,10 @@ for (const direct of [false, true])
     await first.goto(direct ? "/friends" : "/play")
     if (direct) {
       await first.getByLabel("Find a player").fill(name + "Two")
+      await expect(first.getByText("Select", { exact: true })).toBeVisible()
+      await second.goto("about:blank")
+      await expect(first.getByText("Offline", { exact: true })).toBeDisabled()
+      await second.goto("/")
       await first.getByText("Select", { exact: true }).click()
       await first.getByLabel("Preferred colour").selectOption("b")
     }

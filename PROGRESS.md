@@ -26,3 +26,5 @@ Next up are password-protected private rooms and authoritative gameplay.
 **Interaction and quality** — Arrow-key board control, per-browser preferences, optional original click sounds, promotion material accounting and small-screen improvements. 31 backend tests, 2 frontend tests and 12 Chrome tests passed with zero failures or skips. Inspected the live match at desktop and phone widths. Production build passed.
 
 **Deployment verification** — Configured optional single-origin static hosting, a CSP that permits the engine worker, loopback binding, optional trusted local proxy support, a DB preparation command and startup cleanup. Moved public usernames under a dedicated profile path to avoid reserved endpoint collisions. The full run passed 31 backend, 2 frontend, 12 Chrome and 1 built-site test. Zero failures and skips. No external deployment was attempted.
+
+**Connection recovery** — Four targeted Chrome flows passed. Initial HTTP session failures retry with a bounded delay. Search and profiles now receive first-tab and last-tab changes for up to ten watched accounts. Verified offline and online changes without resubmitting a search.

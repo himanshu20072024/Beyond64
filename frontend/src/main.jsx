@@ -13,6 +13,15 @@ import "./home.css"
 document.documentElement.dataset.board = localStorage.getItem("board") || "pine"
 document.documentElement.dataset.coordinates = localStorage.getItem("coordinates") || "on"
 const set = (payload) => store.dispatch(update(payload))
+let retryTimer
+let retryDelay = 1000
+function retrySession(error) {
+  clearTimeout(retryTimer)
+  set({ error: message(error) + " · Retrying…" })
+  retryTimer = setTimeout(connect, retryDelay)
+  retryDelay = Math.min(30000, retryDelay * 2)
+}
+
 async function connect() {
   try {
     const user = await session()
@@ -20,7 +29,7 @@ async function connect() {
     set({ user, error: "" })
     socket.connect()
   } catch (error) {
-    set({ error: message(error) })
+    retrySession(error)
   }
 }
 
@@ -39,12 +48,17 @@ socket.on("challenges", (items) =>
 socket.on("room:state", (room) =>
   set({ ready: true, room: room && { ...room, received: performance.now() } })
 )
-socket.on("presence", (online) => set({ online, error: "" }))
-socket.on("disconnect", () => set({ online: null, ready: false }))
+socket.on("presence", (online) => {
+  clearTimeout(retryTimer)
+  retryDelay = 1000
+  set({ online, error: "" })
+})
+socket.on("disconnect", () => set({ online: null, ready: false, challenges: [] }))
 socket.on("session:expired", () => setTimeout(connect, 100))
 socket.on("connect_error", (error) => {
-  if (error.message === "Session required") setTimeout(connect, 500)
-  else set({ error: message(error) })
+  // Transport failures already have Socket.IO's retry loop. Middleware failures need a new session.
+  if (socket.active) set({ error: message(error) })
+  else retrySession(error)
 })
 window.addEventListener("storage", (e) => {
   if (e.key === "session-change") location.reload()

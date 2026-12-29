@@ -7,6 +7,7 @@ import { send } from "../services/socket"
 import { presets } from "../utils/time"
 import TimePicker from "../components/Common/TimePicker"
 import { Challenge } from "../components/Common/Challenges"
+import usePresence from "../hooks/usePresence"
 import useApi from "../hooks/useApi"
 
 export default function Play({ direct = false }) {
@@ -23,6 +24,7 @@ export default function Play({ direct = false }) {
     direct && query ? "/users/search?q=" + encodeURIComponent(query) : null
   )
   const players = data?.filter((p) => p.id !== user?.id)
+  const isOnline = usePresence(players)
   if (room)
     return (
       <Link className="primary" to="/rooms">
@@ -52,7 +54,7 @@ export default function Play({ direct = false }) {
       </section>
     )
   function submit({ colour }) {
-    if (direct && !target) throw Error("Select an online player first.")
+    if (direct && (!target || !isOnline(target))) throw Error("Select an online player first.")
     return send("challenge:create", { time, colour: colour || "random", target: target?.id })
   }
   return (
@@ -88,11 +90,11 @@ export default function Play({ direct = false }) {
                   <button
                     type="button"
                     className="small"
-                    disabled={!p.online}
+                    disabled={!isOnline(p)}
                     aria-pressed={target?.id === p.id}
                     onClick={() => choose(p)}
                   >
-                    {p.online ? (target?.id === p.id ? "Selected" : "Select") : "Offline"}
+                    {isOnline(p) ? (target?.id === p.id ? "Selected" : "Select") : "Offline"}
                   </button>
                 </div>
               ))}
