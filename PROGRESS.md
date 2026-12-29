@@ -1,30 +1,58 @@
 # Beyond64 development progress
 
-- **Setup** — Existing backend and Git history retained. Local configuration is ignored.
-- **Foundation** — Express, Socket.IO, React, Vite and Tailwind connected. Health and guest presence checks passed in Vitest and Chrome. Production build passed. Browser tests use dedicated ports to avoid a development server collision.
+## Current milestone
 
-Next up are password-protected private rooms and authoritative gameplay.
+All nine development milestones have local implementations. Local release verification and the step-by-step study guide are complete. The repository contains a runnable single-server application. No public deployment has been made.
 
-**Private rooms** — Hashed two-role access, atomic seats, safe lobby snapshots and reconnect cleanup. Five backend tests and two Chrome tests passed. Next, authoritative chess.
+Read [the installation and API reference](README.md) and [the learning roadmap](LEARNING.md). Start the backend and frontend separately in development. The alternate same-origin build uses `SERVE_FRONTEND=true` after building the frontend.
 
-**Multiplayer** — Authoritative Chess.js, original SVG board, draw offers, resignation, rematches and reconnect. Ten backend and two Chrome tests passed, including a three-browser game with click, drag, reload and draw. Build passed. Next, clocks.
+## Verified milestones
 
-**Clocks** — All presets, custom times, increment, authoritative flag fall and low-time warnings. 13 backend tests, one frontend unit test, two browser tests and build passed. Next, account sessions.
+| Milestone | Implementation and evidence |
+| --- | --- |
+| 1. Foundation | Preserved Git history and the existing Express, HTTP and Socket.IO setup. Added Vite, React, Tailwind, Redux, Helmet, validation, health and guest presence. Commit `d569166` |
+| 2. Private rooms | Distinct bcrypt hashes, creator colour, atomic reservations, spectator access, role-filtered snapshots, live audience count and reconnect cleanup. Commit `2f14653` |
+| 3. Multiplayer | Original SVG pieces, click and drag movement, Chess.js enforcement, SAN, promotion, resignation, draws, spectator sync, results and rematches. Commit `5b5db0b` |
+| 4. Clocks | Presets, custom controls, server elapsed time, increment, timeout adjudication and browser countdowns. Commit `33b1b00` |
+| 5. Accounts | Persistent MongoDB, profiles, registration, login, refresh rotation, cookie protections, logout and authenticated sockets. Commit `f378c26` |
+| 6. Matchmaking | First-accept reservation, public challenges, direct invitations, username lookup, declines, cancellation, cooldowns and expiry. Commit `d6705b3` |
+| 7. Competitive play | Per-speed Elo, transactionally recorded results, leaderboard, paginated history, PGN export and replay. Commit `035f0e3` |
+| 8. Analysis | Stockfish.js worker, evaluation bar, arrows, adjustable depth, PGN and FEN import, branching and explicit assisted-mode consent. Commit `ef36c39` |
+| 9. Verification | Keyboard movement, player preferences, optional sound, browser tests, static hosting, security headers, startup cleanup, documentation and operational boundaries. Commits `70f990c` and `b068fbf` |
 
-**Accounts in progress** — Registration, session rotation, logout and editable profiles implemented. Production frontend builds. MongoDB integration verification pending the local binary download.
+The code was formatted for study in `923ef61`. Reconnection and friend availability were improved in `cc99b98`.
 
-**Accounts verified** — Three MongoDB-backed account tests and the registration/profile/login browser flow passed. A first-download lock race affected one earlier run. Tests now run files sequentially. Next, matchmaking.
+## Latest full local verification
 
-**Matchmaking** — Public and direct challenges, live notifications, expiring reservations, a practice board and responsive home page. Four matchmaking unit tests and both challenge browser flows passed. Checked widths of 320, 390, 1100 and 1440 pixels. Next, durable results and ratings.
+| Check | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| Backend Vitest, Supertest, Socket.IO and MongoDB | 31 | 0 | 0 |
+| Frontend Vitest | 2 | 0 | 0 |
+| Chrome end-to-end flows | 13 | 0 | 0 |
+| Express-hosted production bundle smoke test | 1 | 0 | 0 |
+| **Total** | **47** | **0** | **0** |
 
-**Completed games** — 23 backend tests, two frontend unit tests, public and friendly Chrome matches and build passed. Tested Elo, idempotent results, replay, PGN downloads, history and leaderboard. Next, Stockfish.
+- Production frontend build passed. Both npm audits reported zero known vulnerabilities at the time of verification.
+- Browser checks used independent contexts and multiple tabs. They exercised real games, a spectator, refresh, login, challenges, a dropped initial HTTP request, analysis, engine permissions, PGN export and keyboard navigation.
+- Verified home widths of 320, 390, 1100 and 1440 pixels. Inspected live match screenshots at 390 and 1280 pixels. These checks used Chrome with desktop and simulated mobile viewports.
+- Restarted an isolated persistent development database and read the same probe record after restarting. Database-backed tests use separate temporary replica sets.
+- The single-origin smoke test used the compiled client, real MongoDB, CSP and a WebSocket connection under local test configuration. Public TLS and external database credentials remain untested.
 
-**Engine and analysis** — Browser worker, evaluation, move suggestions and arrows, FEN and PGN imports, guest review, board settings, mutual consent and an analysis guard during standard play. Fixed a guest replay JSX typo before commit. The cross-tab test initially used a single-page fixture. Switched to an explicit browser context. All three engine-related flows then passed. Next, final verification and deployment documentation.
+## Bugs found and resolved
 
-**Restart and room fixes** — A development restart probe exposed a replica address change after shutdown. The launcher now pins port 27164 and only initializes an unconfigured replica. A second probe retained its record across shutdown and restart. Closed games now reject re-entry, preventing a departed player from getting stuck with a hidden spectator membership. Seven targeted room and signed-in race tests passed. Both npm audits reported zero vulnerabilities.
+- Browser tests initially collided with a development API. They now use dedicated ports and a separate temporary database. A Vite project lock also prevented concurrent startup. The isolated test server now uses a dedicated cache and supports concurrent development. All 13 end-to-end tests passed with the regular servers running.
+- Concurrent first-time MongoDB setup raced the binary cache lock. The preparation command downloads the binary first and backend test files run sequentially.
+- Reopening a development database could change the replica address. The local launcher pins port 27164 and initializes a replica only when needed. Verified in `7fe3b6a`.
+- Re-entering a finished room could leave a departed player with a stale membership. Closed games now reject new entry.
+- Fixed an incomplete JSX fragment in guest replay and corrected the browser test to use an explicit multi-tab context.
+- Fixed initial session retry and stale search presence. Subscribers watch only the visible accounts and release their listeners when the page changes.
 
-**Interaction and quality** — Arrow-key board control, per-browser preferences, optional original click sounds, promotion material accounting and small-screen improvements. 31 backend tests, 2 frontend tests and 12 Chrome tests passed with zero failures or skips. Inspected the live match at desktop and phone widths. Production build passed.
+## Configuration and next steps
 
-**Deployment verification** — Configured optional single-origin static hosting, a CSP that permits the engine worker, loopback binding, optional trusted local proxy support, a DB preparation command and startup cleanup. Moved public usernames under a dedicated profile path to avoid reserved endpoint collisions. The full run passed 31 backend, 2 frontend, 12 Chrome and 1 built-site test. Zero failures and skips. No external deployment was attempted.
+Local development requires no hosted credentials. The first run needs internet access for packages and the MongoDB binary. Keep all real `.env` files private. For production provide `MONGODB_URI`, independent signing keys and the exact HTTPS origin. See the deployment checklist in [README.md](README.md). Neither Redis nor Cloudinary is necessary for the current design.
 
-**Connection recovery** — Four targeted Chrome flows passed. Initial HTTP session failures retry with a bounded delay. Search and profiles now receive first-tab and last-tab changes for up to ten watched accounts. Verified offline and online changes without resubmitting a search.
+1. Before public launch, configure TLS, backups, monitoring and application-level abuse controls. Verify cookie behavior through the deployed proxy and run load tests. Only Chrome was exercised locally.
+2. If restart recovery becomes a requirement, persist active state and pending result writes. Current live rooms, invitations, clocks and retries are process-local. The result writer makes three attempts.
+3. For horizontal scaling, coordinate state, reservations, deadlines and presence through shared infrastructure before adding a broadcast adapter.
+4. Consider broader dead-position adjudication and a claim-based tournament rules mode. Current repetition and fifty-move draws are automatic. Timeout material detection does not solve every possible forced dead position.
+5. Account recovery, email verification, uploaded avatars and external anti-cheat services are outside this release. Profiles currently use initials-based avatars with editable colours. The in-app engine guard cannot prevent outside assistance.
