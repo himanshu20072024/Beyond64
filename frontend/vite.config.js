@@ -5,5 +5,5 @@ import tailwindcss from "@tailwindcss/vite"
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: { strictPort: true },
-  test: { include: ["src/**/*.test.js"] }
+  test: { include: ["src/**/*.test.js"] },
 })

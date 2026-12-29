@@ -9,8 +9,10 @@ export function socketAuth(socket, next) {
       const session = await access(cookies.access)
       const user = session?.user || (!cookies.refresh && guest(cookies.guest))
       if (!user) return next(Error("Session required"))
-      socket.data = {user, sid:session?.sid, exp:session?.exp}
+      socket.data = { user, sid: session?.sid, exp: session?.exp }
       next()
-    } catch { next(Error("Session unavailable")) }
+    } catch {
+      next(Error("Session unavailable"))
+    }
   })
 }

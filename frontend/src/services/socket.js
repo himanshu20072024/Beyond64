@@ -1,8 +1,14 @@
 import { io } from "socket.io-client"
 
-export const socket = io(import.meta.env.VITE_SOCKET_URL || (import.meta.env.PROD ? location.origin : "http://localhost:3000"), {
-  autoConnect: false, withCredentials: true, transports: ["websocket"]
-})
+export const socket = io(
+  import.meta.env.VITE_SOCKET_URL ||
+    (import.meta.env.PROD ? location.origin : "http://localhost:3000"),
+  {
+    autoConnect: false,
+    withCredentials: true,
+    transports: ["websocket"],
+  }
+)
 
 export async function send(event, payload = {}) {
   if (!socket.connected) throw Error("Waiting for the server. Try again shortly.")

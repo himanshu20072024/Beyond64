@@ -16,11 +16,11 @@ export function createServer() {
   const io = new Server(server, {
     maxHttpBufferSize: 8192,
     cors: { origin: config.CORS_ORIGIN, credentials: true },
-    allowRequest: (req, done) => done(null, req.headers.origin === config.CORS_ORIGIN)
+    allowRequest: (req, done) => done(null, req.headers.origin === config.CORS_ORIGIN),
   })
   app.locals.io = io
   connectSockets(io, store)
-  return { server, app, io, store, close: () => new Promise(resolve => io.close(resolve)) }
+  return { server, app, io, store, close: () => new Promise((resolve) => io.close(resolve)) }
 }
 
 export async function start() {
@@ -30,16 +30,16 @@ export async function start() {
     runtime = createServer()
     runtime.io.results = resultWriter(runtime.io)
     runtime.server.listen(config.PORT, config.HOST)
-    await once(runtime.server,"listening")
-    console.log(JSON.stringify({ event:"listening", port:config.PORT }))
+    await once(runtime.server, "listening")
+    console.log(JSON.stringify({ event: "listening", port: config.PORT }))
   } catch (error) {
     await runtime?.close()
     await closeDb()
     throw error
   }
   async function shutdown() {
-    process.off("SIGINT",shutdown)
-    process.off("SIGTERM",shutdown)
+    process.off("SIGINT", shutdown)
+    process.off("SIGTERM", shutdown)
     await runtime.close()
     await runtime.io.results.drain()
     await closeDb()
@@ -49,8 +49,15 @@ export async function start() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  start().catch(error => {
-    console.error(JSON.stringify({event:"startup_failed",type:error.name,code:error.code,hint:"Check the port, replica set, frontend build and environment."}))
+  start().catch((error) => {
+    console.error(
+      JSON.stringify({
+        event: "startup_failed",
+        type: error.name,
+        code: error.code,
+        hint: "Check the port, replica set, frontend build and environment.",
+      })
+    )
     process.exitCode = 1
   })
 }

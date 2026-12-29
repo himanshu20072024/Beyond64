@@ -7,7 +7,7 @@ export function parse(schema, input) {
   throw new ApiError(400, [path.join("."), message].filter(Boolean).join(": "))
 }
 
-export const validate = schema => (req, res, next) => {
+export const validate = (schema) => (req, res, next) => {
   req.body = parse(schema, req.body)
   next()
 }

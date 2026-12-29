@@ -1,6 +1,6 @@
-import {test,expect} from "@playwright/test"
+import { test, expect } from "@playwright/test"
 
-test("private assisted play requires consent and evaluates on both sides",async ({browser}) => {
+test("private assisted play requires consent and evaluates on both sides", async ({ browser }) => {
   const host = await browser.newPage()
   const other = await browser.newPage()
   await host.goto("/rooms")
@@ -19,9 +19,9 @@ test("private assisted play requires consent and evaluates on both sides",async 
   await expect(other.getByRole("alert")).toContainText("Confirm")
   await other.getByRole("checkbox").check()
   await other.getByText("Join room").click()
-  for (const page of [host,other]) {
+  for (const page of [host, other]) {
     await expect(page.getByText(/Engine assisted · Unrated/)).toBeVisible()
-    await expect(page.getByText(/Best move ·/)).toBeVisible({timeout:15000})
+    await expect(page.getByText(/Best move ·/)).toBeVisible({ timeout: 15000 })
   }
-  await Promise.all([host.close(),other.close()])
+  await Promise.all([host.close(), other.close()])
 })

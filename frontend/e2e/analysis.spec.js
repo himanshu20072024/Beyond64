@@ -1,9 +1,9 @@
-import {test,expect} from "@playwright/test"
+import { test, expect } from "@playwright/test"
 
-test("Stockfish, arrows, move navigation and FEN promotion",async ({page}) => {
+test("Stockfish, arrows, move navigation and FEN promotion", async ({ page }) => {
   await page.goto("/analysis")
   await page.getByLabel("Depth").selectOption("8")
-  await expect(page.getByText(/Best move ·/)).toBeVisible({timeout:20000})
+  await expect(page.getByText(/Best move ·/)).toBeVisible({ timeout: 20000 })
   await expect(page.locator(".arrow")).toHaveCount(1)
   await page.getByText(/Best move ·/).click()
   await expect(page.locator(".arrow")).toHaveCount(0)
@@ -17,7 +17,7 @@ test("Stockfish, arrows, move navigation and FEN promotion",async ({page}) => {
   await page.getByText("Import position").click()
   await page.locator('[data-square="a7"]').click()
   await page.locator('[data-square="a8"]').click()
-  await page.getByText("queen",{exact:true}).click()
+  await page.getByText("queen", { exact: true }).click()
   await expect(page.getByLabel("a8 White queen")).toBeVisible()
   await page.getByText("Reset position").click()
   await expect(page.getByLabel("a8 Black rook")).toBeVisible()

@@ -15,21 +15,26 @@ import { failure, success } from "./utils/ApiResponse.js"
 export function createApp(store) {
   const app = express()
   app.locals.store = store
-  if (config.TRUST_LOCAL_PROXY) app.set("trust proxy","loopback")
-  app.use(helmet({
-    contentSecurityPolicy:{ directives:{
-      scriptSrc:["'self'","'wasm-unsafe-eval'"],
-      workerSrc:["'self'"],
-      upgradeInsecureRequests:config.NODE_ENV === "production" ? [] : null
-    } }
-  }))
+  if (config.TRUST_LOCAL_PROXY) app.set("trust proxy", "loopback")
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
+          workerSrc: ["'self'"],
+          upgradeInsecureRequests: config.NODE_ENV === "production" ? [] : null,
+        },
+      },
+    })
+  )
   if (config.SERVE_FRONTEND) {
-    const dist = fileURLToPath(new URL("../../frontend/dist/",import.meta.url))
-    if (!existsSync(dist+"index.html")) throw Error("Build the frontend before enabling static hosting.")
+    const dist = fileURLToPath(new URL("../../frontend/dist/", import.meta.url))
+    if (!existsSync(dist + "index.html"))
+      throw Error("Build the frontend before enabling static hosting.")
     app.use(express.static(dist))
-    app.get(/^(?!\/api(?:\/|$)).*/, (req,res,next) => {
+    app.get(/^(?!\/api(?:\/|$)).*/, (req, res, next) => {
       if (!req.accepts("html") || req.path.includes(".")) return next()
-      res.sendFile(dist+"index.html")
+      res.sendFile(dist + "index.html")
     })
   }
   app.use(cors({ origin: config.CORS_ORIGIN, credentials: true }))

@@ -15,10 +15,11 @@ export async function connectDatabase({ test = config.NODE_ENV === "test" } = {}
     await local?.stop()
   }
   try {
-    await mongoose.connect(uri,{serverSelectionTimeoutMS:15000})
-    const hello = await mongoose.connection.db.admin().command({hello:1})
-    if (!hello.setName && hello.msg !== "isdbgrid") throw Error("Transactions require a replica set.")
-    await Promise.all(Object.values(mongoose.models).map(model => model.init()))
+    await mongoose.connect(uri, { serverSelectionTimeoutMS: 15000 })
+    const hello = await mongoose.connection.db.admin().command({ hello: 1 })
+    if (!hello.setName && hello.msg !== "isdbgrid")
+      throw Error("Transactions require a replica set.")
+    await Promise.all(Object.values(mongoose.models).map((model) => model.init()))
     return close
   } catch (error) {
     await close()

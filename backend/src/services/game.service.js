@@ -8,18 +8,36 @@ export function startGame(room) {
   chess.setHeader("White", room.seats.w.username)
   chess.setHeader("Black", room.seats.b.username)
   chess.setHeader("Event", "Beyond64 " + room.type)
-  chess.setHeader("Date", new Date().toISOString().slice(0,10).replaceAll("-", "."))
+  chess.setHeader("Date", new Date().toISOString().slice(0, 10).replaceAll("-", "."))
   chess.setHeader("TimeControl", room.control.minutes * 60 + "+" + room.control.increment)
   room.game = {
-    id: randomUUID(), clock: newClock(room.control), chess, moves: [], version: 0, started: Date.now(),
-    result: null, draw: null, rematch: null
+    id: randomUUID(),
+    clock: newClock(room.control),
+    chess,
+    moves: [],
+    version: 0,
+    started: Date.now(),
+    result: null,
+    draw: null,
+    rematch: null,
   }
 }
 
 export function snapshot(game) {
   if (!game) return null
   const { id, chess, moves, version, result, draw, rematch } = game
-  return { id, pgn:result ? chess.pgn() : undefined, clocks: remaining(game.clock), fen: chess.fen(), turn: chess.turn(), moves, version, result, draw, rematch }
+  return {
+    id,
+    pgn: result ? chess.pgn() : undefined,
+    clocks: remaining(game.clock),
+    fen: chess.fen(),
+    turn: chess.turn(),
+    moves,
+    version,
+    result,
+    draw,
+    rematch,
+  }
 }
 
 export function finish(room, winner, reason) {
@@ -37,9 +55,9 @@ export function expire(room, now = performance.now()) {
   const game = room.game
   if (!game || game.result) return false
   const side = game.chess.turn()
-  if (remaining(game.clock,now)[side] > 0) return false
+  if (remaining(game.clock, now)[side] > 0) return false
   const other = side === "w" ? "b" : "w"
-  const wins = canMate(game.chess,other)
+  const wins = canMate(game.chess, other)
   finish(room, wins ? other : null, wins ? "Timeout" : "Timeout · insufficient material")
   return true
 }
@@ -49,8 +67,11 @@ export function play(room, side, input, now) {
   const { chess } = game
   ensure(chess.turn() === side, 409, "Wait for your turn.")
   let move
-  try { move = chess.move(input) }
-  catch { throw new ApiError(400, "Illegal move.") }
+  try {
+    move = chess.move(input)
+  } catch {
+    throw new ApiError(400, "Illegal move.")
+  }
   const { from, to, san, captured, promotion, color } = move
   switchClock(game.clock, now)
   game.moves.push({ from, to, san, captured, promotion, color })
@@ -64,10 +85,14 @@ export function play(room, side, input, now) {
 
 export function act(room, side, input) {
   const game = room.game
-  ensure(game && game.id === input.id && game.version === input.version, 409, "Position changed. Try again.")
+  ensure(
+    game && game.id === input.id && game.version === input.version,
+    409,
+    "Position changed. Try again."
+  )
   ensure(side, 403, "Only seated players can act.")
   const now = performance.now()
-  if (expire(room,now)) return
+  if (expire(room, now)) return
   const { action } = input
   if (action === "rematch") {
     ensure(!room.departed && game.result && game.rematch !== side, 409, "Rematch unavailable.")
