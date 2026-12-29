@@ -1,0 +1,65 @@
+# Installed dependencies and package manager caches
+node_modules/
+.npm/
+.pnpm-store/
+.yarn/cache/
+.yarn/unplugged/
+.yarn/install-state.gz
+.yarn/build-state.yml
+.pnp.*
+
+# Local environment settings and credentials
+.env
+.env.*
+*.env
+*.env.*
+.envrc
+.npmrc
+.aws/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Build output and tooling caches
+build/
+dist/
+out/
+.next/
+.nuxt/
+.output/
+.svelte-kit/
+.vite/
+.turbo/
+.cache/
+.parcel-cache/
+*.tsbuildinfo
+.eslintcache
+.stylelintcache
+
+# Test results and coverage
+coverage/
+.nyc_output/
+*.lcov
+test-results/
+playwright-report/
+
+# Logs and runtime files
+logs/
+*.log
+*.log.*
+*.pid
+*.pid.lock
+*.seed
+report.*.json
+tmp/
+temp/
+
+# Local editor and operating system files
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+Desktop.ini
