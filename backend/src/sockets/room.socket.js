@@ -1,7 +1,6 @@
 import { removeChallenges } from "../services/matchmaking.service.js"
 import { createInput, joinInput } from "../models/room.model.js"
-import { createRoom, joinRoom, view, current, members, removeMember } from "../services/room.service.js"
-import { seat, opposite } from "../services/room.service.js"
+import { createRoom, joinRoom, view, current, members, removeMember, seat, opposite } from "../services/room.service.js"
 import { finish, expire } from "../services/game.service.js"
 import { empty } from "./events.js"
 

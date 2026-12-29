@@ -35,3 +35,7 @@ The writer freezes a completed game into a record before a rematch can swap colo
 ## Engine
 
 Stockfish is a separate program. The browser Worker exchanges UCI text messages with React. The hook waits for readiness, sends a FEN and asks for a depth-limited search. It converts a score relative to the side to move into a White-relative score, then displays the best move as an SVG arrow. Changing the position or unmounting the component terminates the old worker. The engine never decides a multiplayer move.
+
+## Restart verification
+
+A fresh test database cannot prove data survives restarts. The second check created an isolated development database, inserted one record, closed it, then reopened it and looked up that same ID. A single node must use its saved replica-set address on both starts.

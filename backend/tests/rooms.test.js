@@ -45,6 +45,24 @@ test("last tab disconnect has a grace period and the same guest can reconnect", 
   sweep(site.io,site.store)
   expect(site.store.rooms.size).toBe(0)
 })
+test("an equal pair of passwords and repeated room attempts are rejected",async () => {
+  const client = await site.guest()
+  await expect(create(client,{spectatorPassword:"play123"})).rejects.toThrow(/different/)
+  for (let i=0;i<15;i++) expect((await join(client,id,"incorrect")).ok).toBe(false)
+  expect((await join(client,id)).error).toMatch(/Too many/)
+})
+
+test("leaving a finished game cannot trap a player in their old spectator list",async () => {
+  const challenger = await site.guest()
+  await join(challenger,id)
+  await send(challenger,"room:leave")
+  expect((await join(challenger,id,"watch123")).ok).toBe(false)
+  expect(site.store.membership.has(challenger.id)).toBe(false)
+  const next = await create(challenger)
+  await send(host,"room:leave")
+  expect(site.store.membership.get(challenger.id)).toBe(next)
+})
+
 test("engine assistance needs consent from each player", async () => {
   const other = await site.guest()
   const room = await create(other, {mode:"assisted", consent:true})

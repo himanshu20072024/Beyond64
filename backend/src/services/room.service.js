@@ -64,6 +64,7 @@ export async function joinRoom(store, user, input) {
   ensure(play || watch, 403, "Incorrect room password.")
   ensure(store.rooms.get(room.id) === room && store.online.has(user.id), 409, "Room or connection closed.")
   ensureFree(store, user.id)
+  ensure(!room.game?.result,409,"This game has ended.")
   if (play) {
     ensure(room.mode !== "assisted" || input.consent, 409, "This match uses engine assistance. Confirm to join.")
     takeSeat(store, room, user, input.colour)
