@@ -1,15 +1,6 @@
 # Beyond64 development progress
 
-## Repository setup
+- **Setup** — Existing backend and Git history retained. Local configuration is ignored.
+- **Foundation** — Express, Socket.IO, React, Vite and Tailwind connected. Health and guest presence checks passed in Vitest and Chrome. Production build passed. Browser tests use dedicated ports to avoid a development server collision.
 
-- [x] Preserve the existing Express and Socket.IO backend and npm lockfile.
-- [x] Configure `main` and the GitHub `origin` remote.
-- [x] Exclude dependencies, local environment files, build output, logs, and coverage.
-- [x] Document how to run the backend locally.
-
-## Planned milestones
-
-- [ ] Set up the browser client and render a chessboard.
-- [ ] Validate moves and enforce turn order on the server.
-- [ ] Let two players join a game and synchronize the board in real time.
-- [ ] Test move validation and game state across two connected clients.
+Next up are password-protected private rooms and authoritative gameplay.

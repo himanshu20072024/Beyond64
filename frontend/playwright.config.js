@@ -1,0 +1,15 @@
+import { defineConfig } from "@playwright/test"
+
+const baseURL = "http://localhost:4175"
+const server = "http://localhost:3115"
+
+export default defineConfig({
+  testDir: "./e2e", workers: 1, timeout: 45000,
+  use: { baseURL, channel: process.env.BROWSER_CHANNEL || "chrome" },
+  webServer: [
+    { command: "node src/index.js", cwd: "../backend", url: server + "/api/v1/health",
+      env: { PORT: "3115", NODE_ENV: "test", CORS_ORIGIN: baseURL } },
+    { command: "npm run dev -- --port 4175", url: baseURL,
+      env: { VITE_API_URL: server + "/api/v1", VITE_SOCKET_URL: server } }
+  ]
+})
