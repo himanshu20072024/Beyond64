@@ -6,7 +6,9 @@
     "test": "vitest run",
     "build": "vite build",
     "dev": "vite",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "predev": "node scripts/engine.js",
+    "prebuild": "node scripts/engine.js"
   },
   "keywords": [],
   "author": "",
@@ -23,7 +25,8 @@
     "react-dom": "^19.3.1",
     "react-redux": "^9.3.3",
     "react-router-dom": "^7.18.8",
-    "socket.io-client": "^4.8.4"
+    "socket.io-client": "^4.8.4",
+    "stockfish": "19.0.2"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

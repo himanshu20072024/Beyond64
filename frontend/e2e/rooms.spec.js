@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test"
 
 test("independent sessions create, join and watch a private room", async ({ browser }) => {
-  const host = await browser.newPage()
+  const context = await browser.newContext()
+  const host = await context.newPage()
   const opponent = await browser.newPage({ viewport:{ width:390, height:844 } })
   const watcher = await browser.newPage()
   await host.goto("/rooms")
@@ -22,6 +23,11 @@ test("independent sessions create, join and watch a private room", async ({ brow
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
   }
   const square = (page,name) => page.locator('[data-square="'+name+'"]')
+  await expect(host.getByText("Stockfish 19")).toHaveCount(0)
+  const tab = await host.context().newPage()
+  await tab.goto("/analysis")
+  await expect(tab.getByText("Analysis paused")).toBeVisible()
+  await tab.close()
   await square(host,"e2").click()
   await square(host,"e4").click()
   await expect(watcher.getByText("e4",{exact:true})).toBeVisible()
@@ -33,5 +39,5 @@ test("independent sessions create, join and watch a private room", async ({ brow
   await host.getByText("Offer draw").click()
   await opponent.getByText("Accept draw").click()
   await expect(watcher.getByRole("dialog")).toContainText("Draw by agreement")
-  await Promise.all([host.close(),opponent.close(),watcher.close()])
+  await Promise.all([context.close(),opponent.close(),watcher.close()])
 })

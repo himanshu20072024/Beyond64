@@ -17,3 +17,7 @@ Use separate browser profiles to test two seats. Share the generated ID and the 
 ## Accounts
 
 Run `npm run setup` once in backend. With blank `MONGODB_URI`, development starts a loopback MongoDB replica set in `backend/.local-data`. The first start downloads MongoDB. Set a replica-set URI for an external database. Tests use isolated temporary databases.
+
+## Engine distribution
+
+The frontend prebuild and predev scripts copy Stockfish 19 Lite single-threaded JS, WASM and GPLv3 to the public engine directory. Deploy the entire built directory, including [the notice and source links](frontend/public/stockfish.txt). See [corresponding source](https://github.com/nmrugg/stockfish.js/tree/v19.0.2).

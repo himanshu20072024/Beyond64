@@ -10,6 +10,8 @@ import "@fontsource-variable/dm-sans"
 import "./style.css"
 import "./home.css"
 
+document.documentElement.dataset.board = localStorage.getItem("board") || "pine"
+document.documentElement.dataset.coordinates = localStorage.getItem("coordinates") || "on"
 const set = payload => store.dispatch(update(payload))
 async function connect() {
   try {
@@ -27,9 +29,9 @@ socket.on("game:saved",({id,changes}) => {
 })
 socket.on("game:unsaved",() => window.dispatchEvent(new CustomEvent("notice",{detail:"Game could not be saved."})))
 socket.on("challenges",items => set({challenges:items.map(c => ({...c,until:Date.now()+c.remaining}))}))
-socket.on("room:state", room => set({ room:room && { ...room, received:performance.now() } }))
+socket.on("room:state", room => set({ ready:true, room:room && { ...room, received:performance.now() } }))
 socket.on("presence", online => set({ online, error:"" }))
-socket.on("disconnect", () => set({ online:null }))
+socket.on("disconnect", () => set({ online:null,ready:false }))
 socket.on("session:expired", () => setTimeout(connect,100))
 socket.on("connect_error", error => {
   if (error.message === "Session required") setTimeout(connect,500)

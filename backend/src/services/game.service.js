@@ -19,7 +19,7 @@ export function startGame(room) {
 export function snapshot(game) {
   if (!game) return null
   const { id, chess, moves, version, result, draw, rematch } = game
-  return { id, clocks: remaining(game.clock), fen: chess.fen(), turn: chess.turn(), moves, version, result, draw, rematch }
+  return { id, pgn:result ? chess.pgn() : undefined, clocks: remaining(game.clock), fen: chess.fen(), turn: chess.turn(), moves, version, result, draw, rematch }
 }
 
 export function finish(room, winner, reason) {

@@ -1,3 +1,5 @@
+import EvaluationBar from "../components/EvaluationBar"
+import { saveFile } from "./History"
 import { Link } from "react-router-dom"
 import { useState } from "react"
 import { useSelector } from "react-redux"
@@ -16,6 +18,8 @@ export default function Game({ room }) {
   const { game } = room
   const { id, version, moves, result, turn, draw, rematch } = game
   const [flipped, flip] = useState(me === "b")
+  const [arrow,suggest] = useState(null)
+  const assisted = room.mode === "assisted" && me && !result
   const [dismissed, dismiss] = useState(false)
   async function act(action,move) {
     try { await send("game:act",{ id, version, action, move }) }
@@ -34,7 +38,7 @@ export default function Game({ room }) {
   return <section className="match">
     <div>
       {card(flipped ? "w" : "b")}
-      <ChessBoard fen={game.fen} flipped={flipped} last={moves.at(-1)}
+      <ChessBoard arrow={assisted && arrow} fen={game.fen} flipped={flipped} last={moves.at(-1)}
         onMove={!result && me === turn ? move => act("move",move) : null}/>
       {card(flipped ? "b" : "w")}
     </div>
@@ -45,6 +49,7 @@ export default function Game({ room }) {
         <h3>{status}</h3>
         <button className="icon" title="Flip board" onClick={() => flip(!flipped)}><ArrowUpDown/></button>
       </div>
+      {assisted && <EvaluationBar fen={game.fen} suggest={suggest}/>}
       <MoveHistory moves={moves}/>
       {me && !result && <>
         {draw && draw !== me && <div className="pair">
@@ -57,6 +62,10 @@ export default function Game({ room }) {
         </div>
       </>}
       {review}
+      {result && user.guest && <>
+        <Link className="primary" to="/analysis" state={{pgn:game.pgn}}>Review game</Link>
+        <button onClick={() => saveFile(new Blob([game.pgn]),id)}>Download PGN</button>
+      </>}
       {result && again}
     </section>
     {result && !dismissed && <Modal title={result.winner ? (result.winner === "w" ? "White wins" : "Black wins") : "Draw"}

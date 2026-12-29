@@ -31,3 +31,7 @@ Each challenge has an owner, optional target and expiry. A public decline hides 
 ## Saving a game
 
 The writer freezes a completed game into a record before a rematch can swap colours. MongoDB uses the game ID as a unique primary key. One transaction inserts that record, increments both accounts’ statistics and updates the selected speed rating for a public match. Elo predicts a score between zero and one from the rating gap. Multiply actual minus expected by K, round once, and apply opposite changes. At 1200 vs 1200 with K equal to 32, a win moves the ratings by 16 points each.
+
+## Engine
+
+Stockfish is a separate program. The browser Worker exchanges UCI text messages with React. The hook waits for readiness, sends a FEN and asks for a depth-limited search. It converts a score relative to the side to move into a White-relative score, then displays the best move as an SVG arrow. Changing the position or unmounting the component terminates the old worker. The engine never decides a multiplayer move.

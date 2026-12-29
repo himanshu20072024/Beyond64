@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react"
 import { useSelector } from "react-redux"
+import Settings from "./pages/Settings"
 import Leaderboard from "./pages/Leaderboard"
 import History from "./pages/History"
 import Analysis from "./pages/Analysis"
@@ -32,7 +33,8 @@ export default function App() {
         <Route path="/rooms" element={<Rooms/>}/>
         <Route path="/history" element={<History/>}/>
         <Route path="/leaderboard" element={<Leaderboard/>}/>
-        <Route path="/analysis/:id" element={<Analysis/>}/>
+        <Route path="/settings" element={<Settings/>}/>
+        <Route path="/analysis/:id?" element={<Analysis/>}/>
         <Route path="/login" element={<Login/>}/>
         <Route path="/register" element={<Register/>}/>
         <Route path="/profile/:username?" element={<Profile/>}/>

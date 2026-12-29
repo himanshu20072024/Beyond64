@@ -1,0 +1,18 @@
+Beyond64 uses Stockfish.js v19.0.2 (Stockfish 19, lite, single-threaded).
+Stockfish.js 19 copyright 2026 Chess.com, LLC and the Stockfish contributors.
+The engine runs as a separate Web Worker. We distribute the unmodified JS
+and WebAssembly pair from npm stockfish@19.0.2 under GNU GPL version 3.
+
+License distributed alongside these files at /engine/Copying.txt.
+Corresponding source, authors, network references and build instructions
+https://github.com/nmrugg/stockfish.js/tree/v19.0.2
+Source archive
+https://github.com/nmrugg/stockfish.js/archive/refs/tags/v19.0.2.tar.gz
+Authors
+https://github.com/nmrugg/stockfish.js/blob/v19.0.2/AUTHORS
+Build scripts
+https://github.com/nmrugg/stockfish.js/tree/v19.0.2/scripts
+
+The engine is provided without warranty. You may copy, modify and redistribute
+it under GPLv3. Keep this notice, the license and access to the corresponding
+source available when deploying or redistributing the worker.

@@ -11,6 +11,9 @@
 .square small { font-size:2cqw; font-weight:800; position:absolute; line-height:1; color:var(--ink); pointer-events:none; }
 .rank { top:6%; left:6%; }
 .file { bottom:5%; right:6%; }
+[data-board=ocean] .square.dark { --tile:#527796; }
+[data-board=walnut] .square.dark { --tile:#997358; }
+[data-coordinates=off] .square small { display:none; }
 .square.last { background:color-mix(in srgb,var(--tile) 50%,#f4ea69); }
 .square.selected { background:#a6cd50; }
 .square.check { background:radial-gradient(#ff5247,#db4939 20%,var(--tile) 80%); }

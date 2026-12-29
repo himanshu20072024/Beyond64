@@ -18,3 +18,5 @@ Next up are password-protected private rooms and authoritative gameplay.
 **Matchmaking** — Public and direct challenges, live notifications, expiring reservations, a practice board and responsive home page. Four matchmaking unit tests and both challenge browser flows passed. Checked widths of 320, 390, 1100 and 1440 pixels. Next, durable results and ratings.
 
 **Completed games** — 23 backend tests, two frontend unit tests, public and friendly Chrome matches and build passed. Tested Elo, idempotent results, replay, PGN downloads, history and leaderboard. Next, Stockfish.
+
+**Engine and analysis** — Browser worker, evaluation, move suggestions and arrows, FEN and PGN imports, guest review, board settings, mutual consent and an analysis guard during standard play. Fixed a guest replay JSX typo before commit. The cross-tab test initially used a single-page fixture. Switched to an explicit browser context. All three engine-related flows then passed. Next, final verification and deployment documentation.

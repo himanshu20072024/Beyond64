@@ -1,4 +1,4 @@
-import { Trophy, History, Swords, UserRoundPlus, House, LockKeyhole, Menu, UserRound, LogOut } from "lucide-react"
+import { Settings, ChartNoAxesCombined, Trophy, History, Swords, UserRoundPlus, House, LockKeyhole, Menu, UserRound, LogOut } from "lucide-react"
 import { NavLink, Link, useLocation } from "react-router-dom"
 import { useState } from "react"
 import { useSelector } from "react-redux"
@@ -9,8 +9,9 @@ import { toast } from "../Common"
 const links = [
   ["/", House, "Home"], ["/play",Swords,"Play Online"], ["/rooms", LockKeyhole, "Private Rooms"],
   ["/friends",UserRoundPlus,"Challenge Friend"],
+  ["/analysis",ChartNoAxesCombined,"Analysis"],
   ["/history",History,"Match History"], ["/leaderboard",Trophy,"Leaderboard"],
-  ["/profile",UserRound,"Profile"]
+  ["/profile",UserRound,"Profile"], ["/settings",Settings,"Settings"]
 ]
 
 export default function Navbar() {
