@@ -1,0 +1,26 @@
+import { z } from "zod"
+import { ensure } from "../utils/ApiError.js"
+import { failure, success } from "../utils/ApiResponse.js"
+import { publicError } from "../middlewares/error.middleware.js"
+import { parse } from "../middlewares/validation.middleware.js"
+
+export const empty = z.strictObject({})
+
+export function register(socket, store) {
+  return (event, schema, handle, limit = 120) => {
+    socket.on(event, async (payload, ack) => {
+      if (typeof ack !== "function") return
+      try {
+        const key = socket.handshake.address + "/" + event
+        let bucket = store.attempts.get(key)
+        if (!bucket || bucket.until <= Date.now()) {
+          bucket = { until: Date.now() + 60000, count: 0 }
+          store.attempts.set(key, bucket)
+        }
+        ensure(++bucket.count <= limit, 429, "Too many attempts. Retry in a minute.")
+        const data = await handle(parse(schema, payload))
+        ack(success(data ?? null))
+      } catch (error) { ack(failure(publicError(error).message)) }
+    })
+  }
+}

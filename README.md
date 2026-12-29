@@ -9,3 +9,7 @@ Beyond64 is a multiplayer chess application built with React, Vite, Tailwind CSS
 Use Node.js 24 and npm. In `backend` run `npm ci`, `npm run setup` once to create local keys, then `npm run dev`. In `frontend` run `npm ci` and `npm run dev`. Open http://localhost:5173. The backend at http://localhost:3000 exposes `GET /api/v1/health` and `GET /api/v1/users/session`. The `presence` event counts connected identities.
 
 Run `npm test` in backend. Run `npm run build` and `npm run e2e` in frontend with Chrome installed. See [progress](PROGRESS.md) and the [learning guide](LEARNING.md).
+
+## Private rooms
+
+Use separate browser profiles to test two seats. Share the generated ID and the appropriate password privately. Rooms live in the running server process. An empty waiting seat expires after 30 minutes.

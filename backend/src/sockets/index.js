@@ -1,6 +1,11 @@
+import { register } from "./events.js"
+import { roomEvents, publish, sweep } from "./room.socket.js"
+import { current } from "../services/room.service.js"
 import { socketAuth } from "../middlewares/socketAuth.middleware.js"
 
 export function connectSockets(io, store) {
+  const timer = setInterval(() => sweep(io, store), 1000)
+  io.httpServer.once("close", () => clearInterval(timer))
   io.use(socketAuth)
   io.on("connection", socket => {
     const { user } = socket.data
@@ -10,10 +15,17 @@ export function connectSockets(io, store) {
     socket.join(user.id)
     io.emit("presence", store.online.size)
 
+    const context = { on: register(socket, store), user, io, store }
+    roomEvents(context)
     socket.on("disconnect", () => {
       tabs.delete(socket.id)
       if (tabs.size) return
       store.online.delete(user.id)
+      const room = current(store, user.id)
+      if (room) {
+        room.offline.set(user.id, Date.now())
+        publish(io, room)
+      }
       io.emit("presence", store.online.size)
     })
   })

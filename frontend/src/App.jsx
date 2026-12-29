@@ -1,12 +1,19 @@
-import { useSelector } from "react-redux"
+import { Routes, Route, Navigate } from "react-router-dom"
+import { Notice } from "./components/Common"
+import Navbar from "./components/Navbar"
+import Home from "./pages/Home"
+import Rooms from "./pages/Rooms"
 
 export default function App() {
-  const online = useSelector(state => state.online)
-  const error = useSelector(state => state.error)
-  return <main className="grid min-h-screen place-content-center text-center">
-    <img src="/knight.svg" alt="" className="mx-auto w-16" />
-    <h1>Beyond<span>64</span></h1>
-    <p>Every square. Endless possibilities.</p>
-    <p role="status">{error || (online === null ? "Connecting…" : online + " online")}</p>
-  </main>
+  return <>
+    <Navbar/>
+    <main>
+      <Routes>
+        <Route path="/" element={<Home/>}/>
+        <Route path="/rooms" element={<Rooms/>}/>
+        <Route path="*" element={<Navigate to="/" replace/>}/>
+      </Routes>
+    </main>
+    <Notice/>
+  </>
 }

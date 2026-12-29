@@ -1,4 +1,61 @@
 @import "tailwindcss";
-body { background: #101314; color: #f6f6f2; font-family: "DM Sans Variable", sans-serif; }
-h1 { font: 800 2.5rem "Manrope Variable", sans-serif; }
-h1 span, [role=status] { color: #54e4ad; }
+:root { color-scheme: dark; --bg:#101314; --panel:#191d1f; --edge:#303638; --soft:#a5b0b2; --accent:#56e0a8; --rail:232px; }
+body { background:var(--bg); color:#f5f6f2; font:500 15px/1.5 "DM Sans Variable",sans-serif; }
+h1,h2,h3,.brand { font-family:"Manrope Variable",sans-serif; font-weight:800; letter-spacing:-.04em; line-height:1.16; }
+h1 { font-size:clamp(29px,3.1vw,48px); }
+h2 { font-size:24px; }
+h3 { font-size:19px; }
+em { font:italic 1.05em Georgia,serif; color:var(--accent); }
+p,header [role=status],small { color:var(--soft); }
+.accent,.eyebrow,.brand span { color:var(--accent); }
+.eyebrow { display:flex; gap:9px; align-items:center; font-size:12px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+.row,.brand,button,.primary,.secondary,nav a { display:flex; align-items:center; gap:10px; }
+.brand { gap:0; font-size:25px; height:76px; padding-left:10px; }
+.brand img { width:37px; margin-right:9px; }
+aside { position:fixed; inset:0 auto 0 0; width:var(--rail); padding:0 16px 22px; background:#141819; border-right:1px solid #272d2e; z-index:5; display:flex; flex-direction:column; overflow:auto; }
+nav { display:grid; gap:5px; margin-top:22px; }
+nav a { gap:14px; color:#acb5b8; font-weight:600; padding:13px 16px; border-radius:10px; }
+nav a:hover,.icon:hover { color:white; background:#222829; }
+nav .active,button[aria-pressed=true] { background:#18372e; color:var(--accent); border-color:#398362; }
+svg.lucide { width:20px; height:20px; flex-shrink:0; stroke-width:1.8; }
+header,main { margin-left:var(--rail); }
+header { height:76px; border-bottom:1px solid #242a2c; padding:0 3.6%; display:flex; gap:20px; align-items:center; }
+header b { font-size:18px; }
+.dot { width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px #56e0a86b; }
+main { padding:clamp(24px,4vw,66px) 4%; }
+.panel,dialog { width:min(100%,600px); padding:clamp(20px,3vw,38px); background:var(--panel); border:1px solid var(--edge); border-radius:19px; margin:auto; }
+.tile,button,.secondary,.primary,input,select,textarea { border-radius:10px; padding:12px 15px; border:1px solid #343b3e; background:#22282a; }
+button,.primary,.secondary { justify-content:center; cursor:pointer; transition:background .16s, transform .16s; font-weight:700; }
+button:hover,.secondary:hover { background:#30393b; }
+.primary { color:#082b1c; background:var(--accent); border-color:transparent; }
+.primary:hover { background:#7cebbe; transform:translateY(-1px); }
+.small { padding:7px 11px; font-size:13px; }
+.icon { padding:8px; background:transparent; border:0; color:var(--soft); }
+button:disabled { opacity:.48; cursor:default; }
+label { display:grid; gap:6px; font-size:14px; color:#c4cdce; }
+input,select,textarea { width:100%; background:#111516; font-size:16px; color:white; min-width:0; }
+input[type=checkbox] { width:18px; height:18px; flex-shrink:0; accent-color:var(--accent); }
+:focus-visible { outline:3px solid #74ecbb; outline-offset:2px; }
+.stack { display:flex; flex-direction:column; gap:19px; }
+.pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+[role=alert] { color:#ffaaa5; }
+.notice { position:fixed; bottom:25px; left:50%; transform:translateX(-50%); z-index:12; color:white; background:#273232; padding:14px 24px; border-radius:10px; box-shadow:0 10px 40px #0006; }
+dialog { width:min(92%,404px); color:white; }
+dialog[open] { display:grid; gap:16px; }
+dialog::backdrop,.scrim { background:#030707b8; }
+.menu { display:none; }
+@media(max-width:1080px) {
+  :root { --rail:0px; }
+  aside { width:238px; visibility:hidden; transform:translateX(-100%); }
+  aside.open { visibility:visible; transform:none; }
+  .scrim { position:fixed; inset:0; z-index:4; }
+  .menu { display:flex; }
+  header { height:62px; gap:12px; }
+}
+@media(max-width:520px) {
+  header { font-size:12px; gap:6px; }
+  header b { font-size:15px; }
+  .panel .pair { grid-template-columns:1fr; }
+  .notice { width:90%; }
+}
+@media(prefers-reduced-motion:reduce) { * { transition:none!important; animation:none!important; } }

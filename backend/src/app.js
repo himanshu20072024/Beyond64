@@ -1,3 +1,4 @@
+import rooms from "./routes/room.routes.js"
 import express from "express"
 import cookieParser from "cookie-parser"
 import cors from "cors"
@@ -22,6 +23,7 @@ export function createApp(store) {
     next()
   })
   app.use(express.json({ limit: "24kb" }), cookieParser())
+  app.use(v1 + "/rooms", rooms)
   app.get(v1 + "/health", (req, res) => res.json(success({ status: "up" })))
   app.get(v1 + "/users/session", (req, res) => res.json(success(guest(req.cookies.guest, res))))
   app.use((req, res) => res.status(404).json(failure("Endpoint not found.")))
