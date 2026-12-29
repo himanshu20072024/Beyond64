@@ -2,17 +2,19 @@
 
 ## Current milestone
 
-All nine original development milestones have local implementations. The current extension to milestone 8 adds external games to Analysis while preserving the existing multiplayer and release checks. The repository contains a runnable single-server application. No public deployment has been made.
+All nine original development milestones and the Import Games extension to milestone 8 are implemented and tested locally. The repository contains a runnable single-server application. No public deployment has been made.
 
 Read [the installation and API reference](README.md) and [the learning roadmap](LEARNING.md). Start the backend and frontend separately in development. The alternate same-origin build uses `SERVE_FRONTEND=true` after building the frontend.
 
-## Analysis extension — Import Games
+## Analysis extension — Import Games · Complete
 
 - Import public completed standard games through the Chess.com Published Data API and Lichess game exports. Include monthly archives, username and ID lookup, game URLs, metadata, date and speed filters, pagination, bounded caching and provider rate limiting.
 - Validate pasted or uploaded PGN and standalone FEN. Reject unsupported variants, games still in progress and untrusted URLs.
 - Reuse the analysis board and worker for a cancellable replay review with a graph, alternative moves, centipawn loss, mistakes, blunders and estimated accuracy for each side.
 - Keep an authenticated personal library with saved reviews, favourites, duplicate protection, search, filters and deletion. Imports never enter the rated results collection.
-- Verify with service tests, isolated MongoDB, browser workflows, live public API checks and the production bundle. Update the learning guide and endpoint reference.
+- Verify with service tests, isolated MongoDB, browser workflows, live public API checks and the production bundle. See [the usage guide](README.md#import-and-review-a-game) and [review scoring](LEARNING.md#review-scoring).
+
+The import backend shipped in `503ba1c` and the board, library, review and additional validation shipped in `853e4da`. The review uses a dedicated single-threaded worker at depth 8, 10 or 12 with progress and cancellation. The library saves the original main line or FEN and the latest completed review. Existing match records and Elo pools remain separate.
 
 ## Verified milestones
 
@@ -26,6 +28,7 @@ Read [the installation and API reference](README.md) and [the learning roadmap](
 | 6. Matchmaking | First-accept reservation, public challenges, direct invitations, username lookup, declines, cancellation, cooldowns and expiry. Commit `d6705b3` |
 | 7. Competitive play | Per-speed Elo, transactionally recorded results, leaderboard, paginated history, PGN export and replay. Commit `035f0e3` |
 | 8. Analysis | Stockfish.js worker, evaluation bar, arrows, adjustable depth, PGN and FEN import, branching and explicit assisted-mode consent. Commit `ef36c39` |
+| 8a. Import Games | Public Chess.com and Lichess games, PGN file and text, FEN and supported URLs, interactive Stockfish review and private library. All nine targeted backend tests and both live provider flows passed. |
 | 9. Verification | Keyboard movement, player preferences, optional sound, browser tests, static hosting, security headers, startup cleanup, documentation and operational boundaries. Commits `70f990c` and `b068fbf` |
 
 The code was formatted for study in `923ef61`. Reconnection and friend availability were improved in `cc99b98`.
@@ -34,13 +37,16 @@ The code was formatted for study in `923ef61`. Reconnection and friend availabil
 
 | Check | Passed | Failed | Skipped |
 | --- | ---: | ---: | ---: |
-| Backend Vitest, Supertest, Socket.IO and MongoDB | 31 | 0 | 0 |
-| Frontend Vitest | 2 | 0 | 0 |
-| Chrome end-to-end flows | 13 | 0 | 0 |
+| Backend Vitest, Supertest, Socket.IO and MongoDB | 40 | 0 | 0 |
+| Frontend Vitest | 5 | 0 | 0 |
+| Chrome end-to-end flows | 15 | 0 | 0 |
 | Express-hosted production bundle smoke test | 1 | 0 | 0 |
-| **Total** | **47** | **0** | **0** |
+| Opt-in live provider Chrome flows | 2 | 0 | 0 |
+| **Total** | **63** | **0** | **0** |
 
-- Production frontend build passed. Both npm audits reported zero known vulnerabilities at the time of verification.
+- The production frontend build passed. The standard suite has 61 checks. Two additional live provider tests run with `npm.cmd run test:providers` in `frontend`. Previous dependency audits reported zero known vulnerabilities. This extension adds no dependencies.
+- The live API checks replayed a 54-ply Chess.com game and a 77-ply Lichess game from public links. Chrome browsed both providers, filtered by UTC date and opened a selected replay. The desktop and 360-pixel import workflows exercised validation, PGN upload, FEN, review cancellation, graph navigation, branching, duplicate saves, favourites, search, reopening and deletion. The built-site smoke test verified a real Stockfish review and blunder detection under CSP.
+- Restarted the idle local demo API and checked PGN preview on port 3000. In the running Vite demo, opened both public game URLs and finished a 77-ply Stockfish review with both estimated accuracies and no Chrome page errors.
 - Browser checks used independent contexts and multiple tabs. They exercised real games, a spectator, refresh, login, challenges, a dropped initial HTTP request, analysis, engine permissions, PGN export and keyboard navigation.
 - Verified home widths of 320, 390, 1100 and 1440 pixels. Inspected live match screenshots at 390 and 1280 pixels. These checks used Chrome with desktop and simulated mobile viewports.
 - Restarted an isolated persistent development database and read the same probe record after restarting. Database-backed tests use separate temporary replica sets.
@@ -48,7 +54,8 @@ The code was formatted for study in `923ef61`. Reconnection and friend availabil
 
 ## Bugs found and resolved
 
-- Browser tests initially collided with a development API. They now use dedicated ports and a separate temporary database. A Vite project lock also prevented concurrent startup. The isolated test server now uses a dedicated cache and supports concurrent development. All 13 end-to-end tests passed with the regular servers running.
+- Additional import checks rejected inconsistent castling rights, en passant targets, malformed counters and custom starting positions missing the PGN SetUp header. The review tests also cover games starting with Black.
+- Browser tests initially collided with a development API. They now use dedicated ports and a separate temporary database. A Vite project lock also prevented concurrent startup. The isolated test server now uses a dedicated cache and supports concurrent development. All 15 end-to-end tests passed with the regular servers running.
 - Concurrent first-time MongoDB setup raced the binary cache lock. The preparation command downloads the binary first and backend test files run sequentially.
 - Reopening a development database could change the replica address. The local launcher pins port 27164 and initializes a replica only when needed. Verified in `7fe3b6a`.
 - Re-entering a finished room could leave a departed player with a stale membership. Closed games now reject new entry.
@@ -64,5 +71,4 @@ Local development requires no hosted credentials. The first run needs internet a
 3. For horizontal scaling, coordinate state, reservations, deadlines and presence through shared infrastructure before adding a broadcast adapter.
 4. Consider broader dead-position adjudication and a claim-based tournament rules mode. Current repetition and fifty-move draws are automatic. Timeout material detection does not solve every possible forced dead position.
 5. Account recovery, email verification, uploaded avatars and external anti-cheat services are outside this release. Profiles currently use initials-based avatars with editable colours. The in-app engine guard cannot prevent outside assistance.
-
-**External import API** — All seven targeted tests passed against an isolated MongoDB and local integration server. Live provider checks retrieved public archives and replayed a 54-ply Chess.com game and a 77-ply Lichess game. Next, connect the browser workspace and add review scoring.
+6. Keep public imports limited to completed standard games. Chess.com links require a player and finish month. Pasted results are declarations and FEN positions have no game history. Before scaling, coordinate provider queues and caches across instances. Monitor provider changes with the opt-in checks.

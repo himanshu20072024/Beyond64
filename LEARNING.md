@@ -139,7 +139,47 @@ For the category of the game, compute White’s expected score with `1 / (1 + 10
 
 [Analysis.jsx](frontend/src/pages/Analysis.jsx) uses the starting FEN and the FEN after each move for navigation. Playing a different continuation keeps moves up to the cursor and creates a new line. The saved game is unchanged. Changing depth or position stops the old worker. Standard live games block analysis for that identity. Players in an assisted room must both explicitly opt in.
 
-## 10. Recreate the project from an empty directory
+## 10. Import games without changing competitive results
+
+Start at [ImportGames](frontend/src/components/ImportGames/index.jsx). Pick a Chess.com username, open browser developer tools and follow the requests to the [routes](backend/src/routes/import.routes.js) and [controller](backend/src/controllers/import.controller.js). The browser calls Beyond64. Only the backend talks to external APIs. Preview and save both call [the import service](backend/src/services/import.service.js). Revalidating the source on save keeps the browser from supplying its own game metadata or owner.
+
+### Reading two different APIs
+
+- [Chess.com](backend/src/services/chesscom.service.js) requests `/pub/player/{username}/games/archives` from the [Published Data API](https://www.chess.com/news/view/published-data-api). It extracts month values, constructs a fixed-host monthly request and checks standard rules, completion and player membership. It sorts by finish time, applies UTC date and time-class filters, then returns ten rows. A public game URL supplies a pool and ID. The player and finish month identify the archive to search.
+- [Lichess](backend/src/services/lichess.service.js) calls the [user games export](https://lichess.org/api#tag/Games/operation/apiGamesUser) with finished games enabled, ongoing games disabled and a speed filter. The response uses NDJSON, one JSON object per line. Asking for eleven records lets the server tell whether to offer another ten-game page. The next cursor is a millisecond before the last displayed page boundary. Importing an eight-character ID uses the [single game export](https://lichess.org/api#tag/Games/operation/gameExport). Both paths check the variant, game status and declared result.
+- [The shared provider client](backend/src/services/provider.service.js) queues distinct requests in series per host and shares a pending promise for identical requests. Redirects are disabled. Beyond64 extracts recognized fields from a pasted link and constructs the outbound URL itself. Requests time out after 15 seconds and responses are capped at 20 MiB. A 429 pauses that provider for at least 60 seconds, longer when requested. See [Lichess API tips](https://lichess.org/page/api-tips).
+- Each provider has an in-process cache of up to 60 entries and approximately 32 MiB of text. Default freshness is one minute, or 30 minutes for a Chess.com month. Shorter upstream lifetimes take precedence. The client skips private and no-store responses and revalidates expired responses with ETags when available. Multiple backend processes would need shared limits.
+
+### Validating the replay
+
+The browser reads one file as text. A file name cannot prove that its contents are chess moves. The server checks size, variant and result, then uses Chess.js to replay SAN in strict mode. A custom starting position uses both `[SetUp "1"]` and `[FEN "..."]`. The service checks six FEN fields, kings, common material constraints, castling rights, en passant and whether the side that just moved is in check. It rejects contradictions such as Black winning after White delivers checkmate.
+
+Chess.js rebuilds the main line into a clean PGN. The app stores useful metadata separately and discards untrusted commentary and variations. A PGN with a decisive result can end before checkmate because of resignation or flag fall. A pasted result is user-declared. The server cannot independently prove a manual game ended, reconstruct all prior moves from a FEN, or verify that a position came from a finished game. Use standalone FEN for study only.
+
+[The imported game model](backend/src/models/importedGame.model.js) lives in its own collection. The signed-in user ID scopes every read and mutation. A unique compound index combines ownership with a SHA-256 fingerprint of the normalized initial position, main line including result, lowercased player names and game date. This makes simultaneous saves and repeated uploads with changed comments converge. Changing names or dates can make a new entry. Two identical games between the same players on the same date can merge. The import path never invokes the rating or result writers. The [integration tests](backend/tests/imports.test.js) check this using actual account and match records.
+
+### Review scoring
+
+Read [review.js](frontend/src/utils/review.js) beside [its tests](frontend/src/utils/review.test.js). For a game of `n` half-moves, the client needs `n + 1` scores. Each turn reuses the previous turn's ending evaluation. The browser pauses the live position evaluator, starts one single-threaded Stockfish worker, sets a 16 MiB hash table and evaluates positions sequentially at depth 8, 10 or 12. A 60-second watchdog covers startup and each position. Cancellation, completion and leaving the review terminate the worker. Incomplete results do not replace a saved review.
+
+1. Convert each UCI score to White's perspective. Negate Black-to-move scores. Ignore search bounds. Clamp evaluations to ±1,000 centipawns and map forced mates to the corresponding limit. A recognized terminal draw scores zero. The engine evaluates the board at resignation or timeout. Independent FEN searches cannot infer prior repetitions.
+2. With White-relative scores `before` and `after`, White's loss is `max(0, before − after)`. Black's is `max(0, after − before)`. Determine the mover from the previous FEN, including when the game starts with Black. Improvements have zero loss.
+3. Compute the arithmetic mean loss and the mean of `100 × exp(−loss / 150)` separately for each colour. Each move has equal weight. Show one decimal place and a dash for a side with no moves.
+
+| Centipawns lost | Beyond64 label |
+| --- | --- |
+| 0–49 | Good |
+| 50–99 | Inaccuracy |
+| 100–199 | Mistake |
+| 200 or more | Blunder |
+
+For example, a White move that changes the evaluation from +0.80 to −0.20 loses 100 centipawns. It receives the mistake label and contributes approximately 51.3% to White's mean accuracy. These thresholds and the scale of 150 are Beyond64 design choices. Engine depth, score clipping and the loss formula affect the result. The estimates have no claim of equivalence to another platform's proprietary scoring system.
+
+[GameReview](frontend/src/components/GameReview/index.jsx) draws the graph with a compressed vertical scale so small changes remain visible. The cursor and move list reference the same position. The independent live evaluator may use another depth. Saved reviews contain the latest version, depth, White-relative scores and available best moves. The server validates shape, bounds and position count. Those client-generated estimates are private study data and carry no competitive weight.
+
+**Try it** — Upload the short PGN from [the README](README.md#import-and-review-a-game), cancel a review and run it again. Jump to the flagged move, step back, play an alternative and return to the original game. Save it, reload and open **My library**. Compare the flow with [the browser test](frontend/e2e/imports.spec.js).
+
+## 11. Recreate the project from an empty directory
 
 Use a separate practice directory. Compare one small behavior at a time against this repository.
 
@@ -155,7 +195,8 @@ Use a separate practice directory. Compare one small behavior at a time against 
 | 8 | Publish public and targeted challenges | Two acceptances create exactly one game |
 | 9 | Persist results, Elo and history | Replaying exported PGN reproduces the final FEN |
 | 10 | Add the worker, engine consent and analysis tools | Standard games expose no evaluation in a second tab |
-| 11 | Run Vitest, Supertest and Playwright, then build and serve one origin | Refresh an analysis URL and confirm the worker starts |
+| 11 | Import a completed PGN, connect both public providers, then add the review and private library | Reopen the same review without changing match history or Elo |
+| 12 | Run Vitest, Supertest and Playwright, then build and serve one origin | Refresh an analysis URL and confirm the worker starts |
 
 For deployment, compare [the development browser configuration](frontend/playwright.config.js) with [the built-site smoke test](frontend/smoke/built.spec.js). The first connects two servers. The second checks a single Express origin, browser security headers, a deep link and the compiled frontend.
 

@@ -11,7 +11,7 @@ Beyond64 is an original real-time chess application for browsers. Open a private
 - **Private Rooms** — Create a lobby with separate player and spectator passwords. Share the room ID and the appropriate password privately. A friend can choose the remaining colour. Spectators see the live board and clocks.
 - **Play Online** — Registered players can post a rated challenge. The first eligible acceptance starts a game. Challenges last 60 seconds.
 - **Challenge Friend** — Search by username, select an online account and choose a preferred colour. Direct games are unrated.
-- **Analysis** — Import FEN or PGN, step through moves, explore alternatives and see a White-relative evaluation and best-move arrow. Standard play disables in-app analysis. Private assisted games require both players to consent and never change ratings.
+- **Analysis** — Import from Chess.com, Lichess, FEN or PGN, step through moves, explore alternatives and see a White-relative evaluation and best-move arrow. Standard play disables in-app analysis. Private assisted games require both players to consent and never change ratings.
 - **Controls** — Drag, click two squares, or focus the board and use arrow keys with Enter or Space. Escape clears selection. The board offers promotions, castling, en passant, last-move and check highlights. Use the speaker icon for optional sounds. Settings persist the board colour and coordinates in this browser.
 - **Results** — Offer or decline a draw, resign or request a colour-swapped rematch. Signed-in players have profiles, per-speed Elo, statistics, history, PGN downloads and replay. Guests can export or review their finished game while the room is open.
 
@@ -21,6 +21,25 @@ Beyond64 is an original real-time chess application for browsers. Open a private
 | Blitz | 3+0, 3+2, 5+0, 5+3 |
 | Rapid | 10+0, 15+10, 30+0 |
 | Private custom | 1–180 minutes and 0–60 seconds |
+
+## Import and review a game
+
+Open [Analysis](http://localhost:5173/analysis) and select **Import Games**. Guests can preview and review. Sign in before importing to save games and reviews across sessions. Use only public completed standard chess games or standalone study positions. Beyond64 never asks for an external account password.
+
+| Source | What to enter |
+| --- | --- |
+| Chess.com | Enter a public username and select **Find archives**. The newest available month opens first. Change month, UTC **finish** date or game type and select **Find games**. Click a row to replay it. |
+| Lichess | Enter a public username to list recent games by UTC **start** date and game type, or open the eight-character public game ID directly. |
+| Game URL | Use a public HTTPS link such as `https://lichess.org/<id>` or `https://www.chess.com/game/live/<id>`. Chess.com also supports daily games. Enter either player's username and the UTC finish month so the [Published Data API](https://www.chess.com/news/view/published-data-api) can locate the game in that monthly archive. |
+| PGN / FEN | Paste one completed game or upload one text `.pgn` file up to 100,000 bytes. Use legal SAN and a consistent `1-0`, `0-1` or `1/2-1/2` result. The main line must contain 1–600 half-moves. A six-field FEN opens a position for exploration without a game score or accuracy report. |
+
+Try `1. f3 e5 2. g4 Qh4# 0-1`. Use the board controls or click a move. The evaluation bar and orange best-move arrow update for the current position. Choose **Run review** for the whole game. Begin at depth 8 on slower devices. Depth 10 or 12 uses more CPU and battery. The position evaluator pauses while the review worker runs. **Cancel review**, switching to imports, resetting the board or leaving Analysis stops the job. Select a point on the graph or a flagged move to jump to it. Play an alternative move and choose **Return to game** to restore the original line.
+
+The review graph shows White's advantage. A loss of 50, 100 or 200 centipawns starts the inaccuracy, mistake or blunder category. Each player's estimated accuracy is the mean of `100 × exp(−loss / 150)` over their moves. Results depend on search depth. See [the scoring method](LEARNING.md#review-scoring) for the formula, bounds and limitations. These are Beyond64 estimates with no claim of parity with proprietary scores.
+
+Choose **Save to library** before or after review. A completed review of a saved import updates its latest report. **My library** lets you reopen it, filter by provider, speed or favourites, search by player, game ID, game date or time control, star an entry or delete it along with its review. Saved imports preserve the main line and metadata. Exploratory branches, PGN comments and side variations are discarded. Imports never change Beyond64 ratings, statistics, leaderboard entries or match history.
+
+The browser sends submissions to this backend for validation. Public lookups require outbound HTTPS to `api.chess.com` and `lichess.org`. No provider API key is required. The backend uses the [Chess.com PubAPI](https://support.chess.com/en/articles/9650547-what-is-the-pubapi-and-how-do-i-use-it) and [Lichess exports](https://lichess.org/api), serializes requests per provider and observes [Lichess rate limit guidance](https://lichess.org/page/api-tips). Wait at least a minute after a provider rate limit. Use PGN if a provider is unavailable or an archive exceeds 20 MiB.
 
 ## Run locally in PowerShell
 
@@ -74,6 +93,7 @@ flowchart LR
   UI <-->|Socket.IO| RT[Socket handlers]
   UI <-->|UCI messages| Worker[Stockfish worker]
   REST --> Services[Services]
+  Services -->|Public game requests| Providers[Chess.com and Lichess]
   RT --> Services
   Services --> Active[In-process rooms, Chess.js and clocks]
   Services -->|Mongoose| DB[(MongoDB replica set)]
@@ -86,6 +106,7 @@ The frontend uses Vite, Tailwind, Lucide, custom SVG pieces and a keyboard-acces
 | Users | MongoDB unique normalized username and email, bcrypt hash, public profile, statistics, category ratings and rated counts |
 | Sessions | MongoDB session ID, user ID, current refresh nonce and expiry with a TTL index. A revoked session invalidates access checks |
 | Games | MongoDB game UUID, players and participant index, start and end, result, reason, control, type, mode, rated flag, changes, moves, PGN and final FEN |
+| Imported games | Separate MongoDB collection with owner, unique fingerprint, source, metadata, main line or FEN, favourite and latest review |
 | Rooms | In-process model with hashed credentials, seats, spectators, offline timestamps and an independent live game |
 | Challenges | In-process invitations, recipient, declines, cooldown and expiry |
 
@@ -110,8 +131,19 @@ All paths below start with `/api/v1`. Send JSON, include cookies, and send the c
 | GET `/games?page=1` | Account | Ten completed games per page, total and page number |
 | GET `/games/:id` | Participant account | Complete stored game |
 | GET `/games/:id/pgn` | Participant account | PGN attachment |
+| GET `/imports/chesscom/archives` | Public | `username` returns available `YYYY-MM` months, newest first |
+| GET `/imports/chesscom` | Public | `username, month` and optional `date, speed, page`. Returns games, total and more |
+| GET `/imports/lichess` | Public | `username` and optional `date, speed, until`. Pass the returned `next` timestamp as `until` to page backwards |
+| POST `/imports/preview` | Public | Import source → validated game or FEN. No database write |
+| POST `/imports` | Account | Revalidate the same source and return `{game, created}`. HTTP 201 for a new entry, 200 for a duplicate |
+| GET `/imports` | Account | Optional `search, provider, speed, favourite=true, page`. Returns the owner's summaries |
+| GET `/imports/:id` | Owner | Full saved import and latest review |
+| PATCH `/imports/:id` | Owner | Either `{favourite: boolean}` or `{review: {version: 1, depth, scores}}`. One score for the initial position and each subsequent ply |
+| DELETE `/imports/:id` | Owner | Delete the import and its review |
 
-Usernames contain 3–24 letters, digits or underscores. Passwords require at least eight characters and at most 72 UTF-8 bytes. Session cookies are HTTP-only, SameSite Lax and Secure in production. Requests and socket handshakes enforce the configured origin. API requests have a 240/minute IP limit. Registration, login and refresh share a 15/minute limit.
+The following field lists describe the JSON request bodies. Send `{kind:"pgn",text}`, `{kind:"fen",text}`, `{kind:"lichess",id}`, `{kind:"chesscom",username,month,id,pool}` or `{kind:"url",url}`. Chess.com URLs also require `username` and `month`. The optional Chess.com `pool` is `live` or `daily`. Dates use `YYYY-MM-DD` in UTC. Pages contain at most ten games and numbered pages start at 1. Browsing remote games, preview and save share a 40-request per minute IP limit. Import requests use a 128 KiB JSON limit.
+
+Beyond64 usernames contain 3–24 letters, digits or underscores. Passwords require at least eight characters and at most 72 UTF-8 bytes. Session cookies are HTTP-only, SameSite Lax and Secure in production. Requests and socket handshakes enforce the configured origin. API requests have a 240/minute IP limit. Registration, login and refresh share a 15/minute limit.
 
 ## Socket.IO protocol
 
@@ -156,13 +188,15 @@ npm.cmd run smoke
 
 Vitest covers rules, clocks, Elo, replay and database transactions. Supertest and real Socket.IO clients cover identities, permissions, contention and lifecycle. Playwright starts servers on ports 3115 and 4175. The final smoke test uses the same-origin build on port 3122. Run it after building with empty Vite URL overrides.
 
+The default suite uses synthetic provider responses for provider logic. To test both live public APIs, run `npm.cmd run test:providers` in `frontend` separately. This opt-in Chrome suite browses public games, filters by date and opens a replay. It depends on internet access, public accounts and provider availability.
+
 ## Deploy a single instance
 
 1. Provision a MongoDB replica set with backups. For Atlas, create a database user with read/write access to the application database, allow the server's IP and copy the Node.js driver URI from **Connect → Drivers**. Supply the database name and correctly encoded credentials privately in `MONGODB_URI`.
 2. Set `NODE_ENV=production`, `SERVE_FRONTEND=true`, `CORS_ORIGIN=https://your-public-host` and both distinct signing secrets in the runtime secret manager. Generate at least 32 random bytes per secret. Use independent values from development.
 3. Run `npm.cmd ci --include=dev` and `npm.cmd run build` in frontend with empty Vite overrides. Keep the complete `frontend/dist` beside backend. In backend run `npm.cmd ci --omit=dev` and `npm.cmd start`. The production path uses external MongoDB.
 4. Terminate TLS at a trusted reverse proxy. Forward HTTP and WebSocket upgrades at `/socket.io/`, preserve Origin and allow connection idle times above the heartbeat interval. For a proxy on the same machine bind Node to loopback, overwrite `X-Forwarded-For` with the actual client IP and enable `TRUST_LOCAL_PROXY`. Prevent direct public access to the Node port.
-5. Check the public health endpoint, registration, a two-browser match, a page reload and engine startup. Monitor startup and save errors, database capacity, memory and event-loop latency. Drain games before a restart.
+5. Allow outbound HTTPS to both public APIs. Check a completed import and review. Check the public health endpoint, registration, a two-browser match, a page reload and engine startup. Monitor startup and save errors, database capacity, memory and event-loop latency. Drain games before a restart.
 
 The build copies an unmodified single-threaded Stockfish.js 19.0.2 worker, WASM and GPLv3 license. Keep the [notice](frontend/public/stockfish.txt), `/engine/Copying.txt` and access to the [corresponding source and build scripts](https://github.com/nmrugg/stockfish.js/tree/v19.0.2) available with any deployment. Mirror the matching source if the upstream location becomes unavailable.
 
