@@ -50,6 +50,8 @@ export default function Profile() {
         <div key={key} className="capitalize"><p>{key}</p><h2>{value}</h2></div>)}</div>
       <Stats user={player}/>
     </>}
+    {username && current?.id !== player.id && player.online &&
+      <Link className="primary" to={"/friends?user="+player.username}>Challenge player</Link>}
     {!username && <button onClick={() => setEditing(!editing)}>{editing ? "Cancel" : "Edit profile"}</button>}
   </section>
 }

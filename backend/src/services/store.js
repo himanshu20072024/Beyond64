@@ -5,6 +5,7 @@ export function createStore() {
     attempts: new Map(),
     rooms: new Map(),
     membership: new Map(),
+    cooldowns: new Map(),
     challenges: new Map()
   }
 }

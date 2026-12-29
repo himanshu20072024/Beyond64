@@ -1,3 +1,4 @@
+import { removeChallenges } from "../services/matchmaking.service.js"
 import { createInput, joinInput } from "../models/room.model.js"
 import { createRoom, joinRoom, view, current, members, removeMember } from "../services/room.service.js"
 import { seat, opposite } from "../services/room.service.js"
@@ -19,6 +20,7 @@ export function leave(io, store, room, id) {
     io.to(member).emit("room:state", null)
   }
   if (store.rooms.has(room.id)) publish(io, room)
+  store.notify()
 }
 
 export function roomEvents({ on, user, io, store }) {
@@ -29,12 +31,16 @@ export function roomEvents({ on, user, io, store }) {
   } else io.to(user.id).emit("room:state", null)
   on("room:create", createInput, async input => {
     const room = await createRoom(store, user, input)
+    removeChallenges(store,user.id)
     publish(io, room)
+    store.notify()
     return room.id
   }, 10)
   on("room:join", joinInput, async input => {
     const room = await joinRoom(store, user, input)
+    removeChallenges(store,user.id)
     publish(io, room)
+    store.notify()
     return room.id
   }, 15)
   on("room:leave", empty, () => {

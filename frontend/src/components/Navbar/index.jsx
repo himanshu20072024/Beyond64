@@ -1,4 +1,4 @@
-import { House, LockKeyhole, Menu, UserRound, LogOut } from "lucide-react"
+import { Swords, UserRoundPlus, House, LockKeyhole, Menu, UserRound, LogOut } from "lucide-react"
 import { NavLink, Link, useLocation } from "react-router-dom"
 import { useState } from "react"
 import { useSelector } from "react-redux"
@@ -7,7 +7,8 @@ import { Avatar } from "../../pages/Profile"
 import { toast } from "../Common"
 
 const links = [
-  ["/", House, "Home"], ["/rooms", LockKeyhole, "Private Rooms"],
+  ["/", House, "Home"], ["/play",Swords,"Play Online"], ["/rooms", LockKeyhole, "Private Rooms"],
+  ["/friends",UserRoundPlus,"Challenge Friend"],
   ["/profile",UserRound,"Profile"]
 ]
 
@@ -33,7 +34,8 @@ export default function Navbar() {
     </aside>
     <header>
       <button className="menu icon" aria-label="Toggle navigation" onClick={() => setOpen(!open)}><Menu/></button>
-      <b>{links.find(([to]) => to === path)?.[2] || "Beyond64"}</b>
+      <b className="page-title">{links.find(([to]) => to === path)?.[2] || "Beyond64"}</b>
+      <Link className="mobile-brand" to="/"><img src="/knight.svg" alt=""/>Beyond<span>64</span></Link>
       {room && path !== "/rooms" && <Link className="accent" to="/rooms">Return to room</Link>}
       <div role="status" className="row ml-auto"><i className={online ? "dot" : ""}/>{error || (online === null ? "Connecting…" : online + " online")}</div>
       {user && (user.guest ? !room && <>

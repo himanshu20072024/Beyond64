@@ -1,3 +1,5 @@
+import { removeChallenges } from "../services/matchmaking.service.js"
+import { matchmakingEvents, notifyPlayers, expireChallenges } from "./matchmaking.socket.js"
 import { gameEvents } from "./game.socket.js"
 import { register } from "./events.js"
 import { roomEvents, publish, sweep } from "./room.socket.js"
@@ -5,7 +7,11 @@ import { current } from "../services/room.service.js"
 import { socketAuth } from "../middlewares/socketAuth.middleware.js"
 
 export function connectSockets(io, store) {
-  const timer = setInterval(() => sweep(io, store), 250)
+  const timer = setInterval(() => {
+    sweep(io, store)
+    expireChallenges(io,store)
+  }, 250)
+  store.notify = () => notifyPlayers(io,store)
   io.httpServer.once("close", () => clearInterval(timer))
   io.use(socketAuth)
   io.on("connection", socket => {
@@ -27,10 +33,15 @@ export function connectSockets(io, store) {
     const context = { on: register(socket, store), user, io, store }
     roomEvents(context)
     gameEvents(context)
+    matchmakingEvents(context)
     socket.on("disconnect", () => {
       tabs.delete(socket.id)
       if (tabs.size) return
       store.online.delete(user.id)
+      if (!user.guest) {
+        removeChallenges(store,user.id)
+        store.notify()
+      }
       const room = current(store, user.id)
       if (room) {
         room.offline.set(user.id, Date.now())

@@ -8,6 +8,7 @@ import App from "./App"
 import "@fontsource-variable/manrope"
 import "@fontsource-variable/dm-sans"
 import "./style.css"
+import "./home.css"
 
 const set = payload => store.dispatch(update(payload))
 async function connect() {
@@ -19,6 +20,7 @@ async function connect() {
   } catch (error) { set({ error:message(error) }) }
 }
 
+socket.on("challenges",items => set({challenges:items.map(c => ({...c,until:Date.now()+c.remaining}))}))
 socket.on("room:state", room => set({ room:room && { ...room, received:performance.now() } }))
 socket.on("presence", online => set({ online, error:"" }))
 socket.on("disconnect", () => set({ online:null }))

@@ -23,3 +23,7 @@ Passwords are hashed with bcrypt. A short-lived access JWT names the user and se
 ## Local data
 
 The development launcher binds a real MongoDB process to loopback. A replica set lets MongoDB commit related writes as a unit. Automated tests always select a temporary replica set, even when a development database URI is present.
+
+## Pairing
+
+Each challenge has an owner, optional target and expiry. A public decline hides only that invitation for one player. Accepting rechecks identity and availability, removes conflicting invitations and reserves both seats without yielding. JavaScript runs this section to completion before another handler can run in the same process. Multiple server processes would need a shared atomic reservation.

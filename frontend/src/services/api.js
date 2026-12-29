@@ -39,5 +39,7 @@ export async function authenticate(action, values) {
   localStorage.setItem("session-change",String(Date.now()))
   const next = sessionStorage.getItem("afterLogin")
   sessionStorage.removeItem("afterLogin")
-  location.assign(action !== "logout" && ["/play","/friends","/history","/profile"].includes(next) ? next : "/")
+  const time = sessionStorage.getItem("time")
+  sessionStorage.removeItem("time")
+  location.assign(action !== "logout" && ["/play","/friends","/history","/profile"].includes(next) ? next + (time ? "?time="+encodeURIComponent(time) : "") : "/")
 }

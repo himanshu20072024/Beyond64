@@ -14,3 +14,5 @@ Next up are password-protected private rooms and authoritative gameplay.
 **Accounts in progress** — Registration, session rotation, logout and editable profiles implemented. Production frontend builds. MongoDB integration verification pending the local binary download.
 
 **Accounts verified** — Three MongoDB-backed account tests and the registration/profile/login browser flow passed. A first-download lock race affected one earlier run. Tests now run files sequentially. Next, matchmaking.
+
+**Matchmaking** — Public and direct challenges, live notifications, expiring reservations, a practice board and responsive home page. Four matchmaking unit tests and both challenge browser flows passed. Checked widths of 320, 390, 1100 and 1440 pixels. Next, durable results and ratings.

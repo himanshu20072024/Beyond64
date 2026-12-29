@@ -1,3 +1,4 @@
+import games from "./routes/game.routes.js"
 import rooms from "./routes/room.routes.js"
 import express from "express"
 import cookieParser from "cookie-parser"
@@ -23,6 +24,7 @@ export function createApp(store) {
     next()
   })
   app.use(express.json({ limit: "24kb" }), cookieParser())
+  app.use(v1 + "/games", games)
   app.use(v1 + "/rooms", rooms)
   app.get(v1 + "/health", (req, res) => res.json(success({ status: "up" })))
   app.use(v1 + "/users", users)
