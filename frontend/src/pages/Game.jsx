@@ -1,0 +1,57 @@
+import { useState } from "react"
+import { useSelector } from "react-redux"
+import { ArrowUpDown } from "lucide-react"
+import ChessBoard from "../components/ChessBoard"
+import PlayerCard from "../components/PlayerCard"
+import MoveHistory from "../components/MoveHistory"
+import { RoomHeader } from "../components/Room"
+import { Modal, toast } from "../components/Common"
+import { send } from "../services/socket"
+
+export default function Game({ room }) {
+  const user = useSelector(state => state.user)
+  const me = ["w","b"].find(c => room.seats[c].id === user.id)
+  const { game } = room
+  const { id, version, moves, result, turn, draw, rematch } = game
+  const [flipped, flip] = useState(me === "b")
+  const [dismissed, dismiss] = useState(false)
+  async function act(action,move) {
+    try { await send("game:act",{ id, version, action, move }) }
+    catch (error) { toast(error.message) }
+  }
+  const card = side => <PlayerCard side={side} room={room} me={me}/>
+  const status = result ? result.score + " · " + result.reason :
+    turn === me ? "Your move" : (turn === "w" ? "White" : "Black") + " to move"
+  const again = me && !room.departed && <button className="primary" disabled={rematch === me}
+    onClick={() => act("rematch")}>{!rematch ? "Request rematch" : rematch === me ? "Rematch requested" : "Accept rematch"}</button>
+  return <section className="match">
+    <div>
+      {card(flipped ? "w" : "b")}
+      <ChessBoard fen={game.fen} flipped={flipped} last={moves.at(-1)}
+        onMove={!result && me === turn ? move => act("move",move) : null}/>
+      {card(flipped ? "b" : "w")}
+    </div>
+    <section className="panel stack">
+      <RoomHeader room={room}/>
+      <p>{room.mode === "assisted" ? "Engine assisted" : "Standard"} · {room.rated ? "Rated" : "Unrated"}{!me && " · Spectating"}</p>
+      <div className="row justify-between">
+        <h3>{status}</h3>
+        <button className="icon" title="Flip board" onClick={() => flip(!flipped)}><ArrowUpDown/></button>
+      </div>
+      <MoveHistory moves={moves}/>
+      {me && !result && <>
+        {draw && draw !== me && <div className="pair">
+          <button onClick={() => act("accept")}>Accept draw</button>
+          <button onClick={() => act("decline")}>Decline</button>
+        </div>}
+        <div className="pair">
+          <button disabled={!!draw} onClick={() => act("offer")}>{draw === me ? "Draw offered" : "Offer draw"}</button>
+          <button onClick={() => confirm("Resign this game?") && act("resign")}>Resign</button>
+        </div>
+      </>}
+      {result && again}
+    </section>
+    {result && !dismissed && <Modal title={result.winner ? (result.winner === "w" ? "White wins" : "Black wins") : "Draw"}
+      close={() => dismiss(true)}><p>{status}</p>{again}</Modal>}
+  </section>
+}

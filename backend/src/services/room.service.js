@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto"
+import { snapshot, startGame } from "./game.service.js"
 import bcrypt from "bcrypt"
 import { ensure } from "../utils/ApiError.js"
 import { generateRoomId } from "../utils/generateRoomId.js"
@@ -7,7 +8,7 @@ import { config } from "../constants.js"
 
 export const opposite = colour => colour === "w" ? "b" : "w"
 export const seat = (room, id) => ["w", "b"].find(c => room.seats[c]?.id === id)
-export const members = room => [...Object.values(room.seats).filter(Boolean).map(p => p.id), ...room.spectators]
+export const members = room => [...Object.values(room.seats).filter(Boolean).map(p => p.id), ...room.spectators].filter(id => id !== room.departed)
 export const current = (store, id) => store.rooms.get(store.membership.get(id))
 
 export function view(room) {
@@ -17,6 +18,7 @@ export function view(room) {
   return {
     id, name, creator, control, mode, type, rated,
     seats: { w: player(seats.w), b: player(seats.b) },
+    game: snapshot(room.game), departed: room.departed,
     spectators: [...spectators].filter(id => !offline.has(id)).length
   }
 }
@@ -50,6 +52,7 @@ export function takeSeat(store, room, user, colour) {
   ensure(!room.seats[available], 409, "Both seats are taken.")
   ensure(colour === "random" || colour === available, 409, "That colour is taken. Choose the other colour.")
   room.seats[available] = user
+  startGame(room)
   store.membership.set(user.id, room.id)
 }
 
@@ -72,6 +75,12 @@ export async function joinRoom(store, user, input) {
 }
 
 export function removeMember(store, room, id) {
+  if (room.game && seat(room,id) && !room.departed) {
+    room.departed = id
+    store.membership.delete(id)
+    room.offline.delete(id)
+    return [id]
+  }
   const removed = seat(room, id) ? members(room) : [id]
   if (seat(room, id)) store.rooms.delete(room.id)
   else room.spectators.delete(id)

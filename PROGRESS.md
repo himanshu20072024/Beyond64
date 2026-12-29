@@ -6,3 +6,5 @@
 Next up are password-protected private rooms and authoritative gameplay.
 
 **Private rooms** — Hashed two-role access, atomic seats, safe lobby snapshots and reconnect cleanup. Five backend tests and two Chrome tests passed. Next, authoritative chess.
+
+**Multiplayer** — Authoritative Chess.js, original SVG board, draw offers, resignation, rematches and reconnect. Ten backend and two Chrome tests passed, including a three-browser game with click, drag, reload and draw. Build passed. Next, clocks.

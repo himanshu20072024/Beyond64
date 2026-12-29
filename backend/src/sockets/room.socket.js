@@ -1,5 +1,7 @@
 import { createInput, joinInput } from "../models/room.model.js"
 import { createRoom, joinRoom, view, current, members, removeMember } from "../services/room.service.js"
+import { seat, opposite } from "../services/room.service.js"
+import { finish } from "../services/game.service.js"
 import { empty } from "./events.js"
 
 export function publish(io, room) {
@@ -8,6 +10,10 @@ export function publish(io, room) {
 }
 
 export function leave(io, store, room, id) {
+  const side = seat(room, id)
+  if (side && room.game && !room.game.result) {
+    finish(room, opposite(side), room.offline.has(id) ? "Disconnection" : "Player left")
+  }
   for (const member of removeMember(store, room, id)) {
     io.in(member).socketsLeave(room.id)
     io.to(member).emit("room:state", null)
@@ -44,7 +50,10 @@ export function sweep(io, store) {
     for (const [id, at] of room.offline) {
       if (now - at > 90000) leave(io, store, room, id)
     }
-    if (store.rooms.has(room.id) && !room.seats.b !== !room.seats.w && now - room.created > 1800000) {
+    if (room.game?.result && now - room.game.result.ended > 600000) {
+      for (const id of members(room)) if (store.membership.get(id) === room.id) leave(io, store, room, id)
+    }
+    if (store.rooms.has(room.id) && !room.game && now - room.created > 1800000) {
       leave(io, store, room, room.creator)
     }
   }

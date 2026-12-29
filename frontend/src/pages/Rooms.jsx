@@ -1,3 +1,4 @@
+import Game from "./Game"
 import { useState } from "react"
 import { useSelector } from "react-redux"
 import { DoorOpen, Plus, LockKeyhole } from "lucide-react"
@@ -9,6 +10,7 @@ export default function Rooms() {
   const room = useSelector(state => state.room)
   const [create, setCreate] = useState(true)
   const [mode, setMode] = useState("standard")
+  if (room?.game) return <Game key={room.game.id} room={room}/>
   if (room) return <Lobby room={room}/>
   async function submit(values) {
     const common = { colour: values.colour, consent: !!values.consent }

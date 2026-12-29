@@ -7,3 +7,7 @@ In `frontend/src/main.jsx` the browser first gets a guest cookie over HTTP, then
 ## Rooms
 
 Follow `room:create` from Rooms.jsx to room.socket.js and then room.service.js. The server stores two bcrypt hashes. The password is compared with both hashes on entry. Hashing yields to other tasks, so the code validates the room and free seat again after waiting. The final check and seat assignment run together without an `await`. Only the explicit fields from `view` cross the network. A room stores identities, and each identity may have multiple sockets.
+
+## One move
+
+The server owns a Chess instance per game. A FEN describes a position, but repetition needs earlier positions too. Retaining the instance preserves those. The browser uses Chess.js for hints. Every submission includes a game ID and version. The server independently finds the seat, checks turn and revision, and applies the move. It returns the updated FEN and algebraic move list to all participants. Trace this in `game.socket.js` and `game.service.js`.

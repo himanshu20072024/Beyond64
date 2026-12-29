@@ -1,0 +1,32 @@
+.board { position:relative; display:grid; grid-template-columns:repeat(8,1fr); aspect-ratio:1; width:100%; border-radius:9px; isolation:isolate; box-shadow:0 12px 32px #0003; container-type:inline-size; }
+.square { position:relative; display:grid; place-items:center; border:0; padding:0; border-radius:0; aspect-ratio:1; user-select:none; touch-action:none; }
+.square.light { --tile:#e3e3cb; --ink:#4c7c6c; }
+.square.dark { --tile:#548574; --ink:#dce9d3; }
+.square,.square:hover { background:var(--tile); }
+.square:nth-child(1) { border-top-left-radius:9px; }
+.square:nth-child(8) { border-top-right-radius:9px; }
+.square:nth-child(57) { border-bottom-left-radius:9px; }
+.square:nth-child(64) { border-bottom-right-radius:9px; }
+.square svg { width:89%; height:89%; position:absolute; pointer-events:none; filter:drop-shadow(0 2px 1px #0003); }
+.square small { font-size:2cqw; font-weight:800; position:absolute; line-height:1; color:var(--ink); pointer-events:none; }
+.rank { top:6%; left:6%; }
+.file { bottom:5%; right:6%; }
+.square.last { background:color-mix(in srgb,var(--tile) 50%,#f4ea69); }
+.square.selected { background:#a6cd50; }
+.square.check { background:radial-gradient(#ff5247,#db4939 20%,var(--tile) 80%); }
+.square.hint:after,.square.capture:after { content:""; position:absolute; width:30%; aspect-ratio:1; background:#152e2966; border-radius:100%; }
+.square.capture:after { background:none; width:93%; border:.9cqw solid #152e2966; }
+.square:focus-visible { outline-offset:-4px; outline-color:#097851; }
+.arrow { position:absolute; inset:0; pointer-events:none; width:100%; color:#ed9226; opacity:.9; }
+.match { width:min(100%,1120px); margin:auto; display:grid; grid-template-columns:minmax(0,1.65fr) minmax(310px,1fr); align-items:center; gap:4%; }
+.match>* { min-width:0; }
+.match .panel { padding:23px; }
+.player { padding:10px 0; }
+.captures { display:flex; padding-right:8px; }
+.captures svg { width:20px; margin-right:-8px; }
+.moves { display:grid; grid-template-columns:35px 1fr 1fr; align-content:start; max-height:230px; overflow:auto; gap:4px; }
+.moves>* { padding:6px; }
+@media(max-width:830px) {
+  .match { grid-template-columns:1fr; gap:20px; max-width:620px; }
+  .match .panel { width:100%; }
+}

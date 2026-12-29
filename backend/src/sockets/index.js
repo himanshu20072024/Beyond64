@@ -1,3 +1,4 @@
+import { gameEvents } from "./game.socket.js"
 import { register } from "./events.js"
 import { roomEvents, publish, sweep } from "./room.socket.js"
 import { current } from "../services/room.service.js"
@@ -17,6 +18,7 @@ export function connectSockets(io, store) {
 
     const context = { on: register(socket, store), user, io, store }
     roomEvents(context)
+    gameEvents(context)
     socket.on("disconnect", () => {
       tabs.delete(socket.id)
       if (tabs.size) return
