@@ -5,7 +5,7 @@ import { current } from "../services/room.service.js"
 import { socketAuth } from "../middlewares/socketAuth.middleware.js"
 
 export function connectSockets(io, store) {
-  const timer = setInterval(() => sweep(io, store), 1000)
+  const timer = setInterval(() => sweep(io, store), 250)
   io.httpServer.once("close", () => clearInterval(timer))
   io.use(socketAuth)
   io.on("connection", socket => {

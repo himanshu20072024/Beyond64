@@ -11,3 +11,7 @@ Follow `room:create` from Rooms.jsx to room.socket.js and then room.service.js. 
 ## One move
 
 The server owns a Chess instance per game. A FEN describes a position, but repetition needs earlier positions too. Retaining the instance preserves those. The browser uses Chess.js for hints. Every submission includes a game ID and version. The server independently finds the seat, checks turn and revision, and applies the move. It returns the updated FEN and algebraic move list to all participants. Trace this in `game.socket.js` and `game.service.js`.
+
+## Clocks
+
+A clock stores a budget per side and the monotonic timestamp when the turn started. Elapsed time is subtracted on demand. A legal move banks the increment and starts the other side. A periodic check catches timeouts without moves. Every action checks again so a late move cannot beat that check. Clients count down locally from each snapshot and may lag by network transit time.

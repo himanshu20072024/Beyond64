@@ -10,7 +10,7 @@ import "@fontsource-variable/dm-sans"
 import "./style.css"
 
 const set = payload => store.dispatch(update(payload))
-socket.on("room:state", room => set({ room }))
+socket.on("room:state", room => set({ room:room && { ...room, received:performance.now() } }))
 socket.on("presence", online => set({ online, error: "" }))
 socket.on("disconnect", () => set({ online: null }))
 socket.on("connect_error", error => set({ error: message(error) }))

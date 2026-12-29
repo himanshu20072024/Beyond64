@@ -1,3 +1,4 @@
+import { presets, parseTime } from "../utils/time"
 import Game from "./Game"
 import { useState } from "react"
 import { useSelector } from "react-redux"
@@ -9,6 +10,7 @@ import { send } from "../services/socket"
 export default function Rooms() {
   const room = useSelector(state => state.room)
   const [create, setCreate] = useState(true)
+  const [preset, setPreset] = useState("10+0")
   const [mode, setMode] = useState("standard")
   if (room?.game) return <Game key={room.game.id} room={room}/>
   if (room) return <Lobby room={room}/>
@@ -35,9 +37,12 @@ export default function Rooms() {
           <Field label="Player password" name="playerPassword" type="password" minLength={4} autoComplete="new-password"/>
           <Field label="Spectator password" name="spectatorPassword" type="password" minLength={4} autoComplete="new-password"/>
         </div>
-        <div className="pair">
-          <Field label="Minutes per side" type="number" name="minutes" defaultValue="10" min="1" max="180"/>
-          <Field label="Increment (seconds)" type="number" name="increment" defaultValue="0" min="0" max="60"/>
+        <label>Time control<select value={preset} onChange={e => setPreset(e.target.value)}>
+          {presets.map(value => <option key={value}>{value}</option>)}<option>Custom</option>
+        </select></label>
+        <div className="pair" key={preset}>
+          <Field label="Minutes per side" type="number" name="minutes" defaultValue={parseTime(preset === "Custom" ? "10+0" : preset).minutes} readOnly={preset !== "Custom"} min="1" max="180"/>
+          <Field label="Increment (seconds)" type="number" name="increment" defaultValue={parseTime(preset === "Custom" ? "10+0" : preset).increment} readOnly={preset !== "Custom"} min="0" max="60"/>
         </div>
         <label>Match mode<select value={mode} onChange={e => setMode(e.target.value)}>
           <option value="standard">Standard · Unrated</option>

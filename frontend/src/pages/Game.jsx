@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useSelector } from "react-redux"
 import { ArrowUpDown } from "lucide-react"
+import ChessClock from "../components/ChessClock"
 import ChessBoard from "../components/ChessBoard"
 import PlayerCard from "../components/PlayerCard"
 import MoveHistory from "../components/MoveHistory"
@@ -19,7 +20,7 @@ export default function Game({ room }) {
     try { await send("game:act",{ id, version, action, move }) }
     catch (error) { toast(error.message) }
   }
-  const card = side => <PlayerCard side={side} room={room} me={me}/>
+  const card = side => <PlayerCard side={side} room={room} me={me}><ChessClock room={room} side={side}/></PlayerCard>
   const status = result ? result.score + " · " + result.reason :
     turn === me ? "Your move" : (turn === "w" ? "White" : "Black") + " to move"
   const again = me && !room.departed && <button className="primary" disabled={rematch === me}
