@@ -23,9 +23,10 @@ export default defineConfig({
       },
     },
     {
-      command: "npm run dev -- --port 4175",
+      // This server uses its own port, DB and dependency cache, even during a live demo.
+      command: "npm run dev -- --port 4175 --bypass-lock",
       url: baseURL,
-      env: { VITE_API_URL: server + "/api/v1", VITE_SOCKET_URL: server },
+      env: { BEYOND64_E2E: "1", VITE_API_URL: server + "/api/v1", VITE_SOCKET_URL: server },
     },
   ],
 })
