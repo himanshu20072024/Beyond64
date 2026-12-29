@@ -2,9 +2,17 @@
 
 ## Current milestone
 
-All nine development milestones have local implementations. Local release verification and the step-by-step study guide are complete. The repository contains a runnable single-server application. No public deployment has been made.
+All nine original development milestones have local implementations. The current extension to milestone 8 adds external games to Analysis while preserving the existing multiplayer and release checks. The repository contains a runnable single-server application. No public deployment has been made.
 
 Read [the installation and API reference](README.md) and [the learning roadmap](LEARNING.md). Start the backend and frontend separately in development. The alternate same-origin build uses `SERVE_FRONTEND=true` after building the frontend.
+
+## Analysis extension — Import Games
+
+- Import public completed standard games through the Chess.com Published Data API and Lichess game exports. Include monthly archives, username and ID lookup, game URLs, metadata, date and speed filters, pagination, bounded caching and provider rate limiting.
+- Validate pasted or uploaded PGN and standalone FEN. Reject unsupported variants, games still in progress and untrusted URLs.
+- Reuse the analysis board and worker for a cancellable replay review with a graph, alternative moves, centipawn loss, mistakes, blunders and estimated accuracy for each side.
+- Keep an authenticated personal library with saved reviews, favourites, duplicate protection, search, filters and deletion. Imports never enter the rated results collection.
+- Verify with service tests, isolated MongoDB, browser workflows, live public API checks and the production bundle. Update the learning guide and endpoint reference.
 
 ## Verified milestones
 
@@ -56,3 +64,5 @@ Local development requires no hosted credentials. The first run needs internet a
 3. For horizontal scaling, coordinate state, reservations, deadlines and presence through shared infrastructure before adding a broadcast adapter.
 4. Consider broader dead-position adjudication and a claim-based tournament rules mode. Current repetition and fifty-move draws are automatic. Timeout material detection does not solve every possible forced dead position.
 5. Account recovery, email verification, uploaded avatars and external anti-cheat services are outside this release. Profiles currently use initials-based avatars with editable colours. The in-app engine guard cannot prevent outside assistance.
+
+**External import API** — All seven targeted tests passed against an isolated MongoDB and local integration server. Live provider checks retrieved public archives and replayed a 54-ply Chess.com game and a 77-ply Lichess game. Next, connect the browser workspace and add review scoring.
