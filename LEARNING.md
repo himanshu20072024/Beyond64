@@ -39,3 +39,7 @@ Stockfish is a separate program. The browser Worker exchanges UCI text messages 
 ## Restart verification
 
 A fresh test database cannot prove data survives restarts. The second check created an isolated development database, inserted one record, closed it, then reopened it and looked up that same ID. A single node must use its saved replica-set address on both starts.
+
+## Testing order
+
+Test a rule with a known position, then test the event with real sockets, and finally exercise the interface with independent browser contexts. Multiple tabs share credentials. Separate contexts simulate separate players. Compare `rules.test.js`, `game.test.js` and `rooms.spec.js`.

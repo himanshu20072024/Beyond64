@@ -20,7 +20,7 @@ test("private assisted play requires consent and evaluates on both sides",async 
   await other.getByRole("checkbox").check()
   await other.getByText("Join room").click()
   for (const page of [host,other]) {
-    await expect(page.getByText("Engine assisted · Unrated")).toBeVisible()
+    await expect(page.getByText(/Engine assisted · Unrated/)).toBeVisible()
     await expect(page.getByText(/Best move ·/)).toBeVisible({timeout:15000})
   }
   await Promise.all([host.close(),other.close()])

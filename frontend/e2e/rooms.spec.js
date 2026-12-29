@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test"
 
-test("independent sessions create, join and watch a private room", async ({ browser }) => {
+test("independent sessions create, join and watch a private room", async ({ browser },info) => {
   const context = await browser.newContext()
   const host = await context.newPage()
   const opponent = await browser.newPage({ viewport:{ width:390, height:844 } })
@@ -22,6 +22,11 @@ test("independent sessions create, join and watch a private room", async ({ brow
     await expect(page.getByText("Night game")).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
   }
+  await expect(host.locator("time")).toHaveCount(2)
+  await host.getByTitle("Enable move sounds").click()
+  await expect(host.getByTitle("Mute moves")).toBeVisible()
+  await host.screenshot({path:info.outputPath("match.png"),fullPage:true})
+  await opponent.screenshot({path:info.outputPath("mobile-match.png"),fullPage:true})
   const square = (page,name) => page.locator('[data-square="'+name+'"]')
   await expect(host.getByText("Stockfish 19")).toHaveCount(0)
   const tab = await host.context().newPage()

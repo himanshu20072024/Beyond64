@@ -6,7 +6,7 @@ import { send } from "../../services/socket"
 export function RoomHeader({ room }) {
   const navigate = useNavigate()
   async function leave() {
-    if (!confirm("Leave this room? Leaving as a player closes the room and forfeits an active game.")) return
+    if (!confirm("Leave this room? Players forfeit any game still in progress.")) return
     try { await send("room:leave"); navigate("/rooms") } catch (error) { toast(error.message) }
   }
   async function copy() {

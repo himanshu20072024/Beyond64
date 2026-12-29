@@ -20,7 +20,7 @@ export default function App() {
   const room = useSelector(s => s.room)
   const current = useRef(null)
   useEffect(() => {
-    if (room?.id && room.id !== current.current && room.type !== "private") navigate("/rooms")
+    if (room?.id && room.id !== current.current && room.type !== "private" && !room.game?.result) navigate("/rooms")
     current.current = room?.id
   },[room,navigate])
   return <>

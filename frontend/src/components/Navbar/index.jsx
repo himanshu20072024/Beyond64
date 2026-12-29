@@ -30,7 +30,9 @@ export default function Navbar() {
     <aside className={open ? "open" : ""} onKeyDown={e => e.key === "Escape" && setOpen(false)}>
       <Link className="brand" to="/" onClick={() => setOpen(false)}><img src="/knight.svg" alt=""/>Beyond<span>64</span></Link>
       <nav>{links.map(([to, Icon, label]) =>
-        <NavLink key={to} to={to} onClick={() => setOpen(false)}><Icon/>{label}</NavLink>
+        <NavLink key={to} to={to} className={({isActive}) => [
+          isActive ? "active" : "", ["/analysis","/profile"].includes(to) ? "group-start" : ""
+        ].join(" ")} onClick={() => setOpen(false)}><Icon/>{label}</NavLink>
       )}</nav>
       {user && !user.guest && <button className="icon mt-auto" onClick={logout}><LogOut/>Log out</button>}
     </aside>

@@ -3,7 +3,8 @@ import { saveFile } from "./History"
 import { Link } from "react-router-dom"
 import { useState } from "react"
 import { useSelector } from "react-redux"
-import { ArrowUpDown } from "lucide-react"
+import useMoveSound from "../hooks/useMoveSound"
+import { Volume2, VolumeX, ArrowUpDown } from "lucide-react"
 import ChessClock from "../components/ChessClock"
 import ChessBoard from "../components/ChessBoard"
 import PlayerCard from "../components/PlayerCard"
@@ -17,6 +18,7 @@ export default function Game({ room }) {
   const me = ["w","b"].find(c => room.seats[c].id === user.id)
   const { game } = room
   const { id, version, moves, result, turn, draw, rematch } = game
+  const [sound,toggleSound] = useMoveSound(moves.length)
   const [flipped, flip] = useState(me === "b")
   const [arrow,suggest] = useState(null)
   const assisted = room.mode === "assisted" && me && !result
@@ -44,9 +46,12 @@ export default function Game({ room }) {
     </div>
     <section className="panel stack">
       <RoomHeader room={room}/>
-      <p>{room.mode === "assisted" ? "Engine assisted" : "Standard"} · {room.rated ? "Rated" : "Unrated"}{!me && " · Spectating"}</p>
+      <p>{room.control.minutes} + {room.control.increment} · {room.mode === "assisted" ? "Engine assisted" : "Standard"} · {room.rated ? "Rated" : "Unrated"}{!me && " · Spectating"}</p>
       <div className="row justify-between">
         <h3>{status}</h3>
+        <button className="icon ml-auto" onClick={toggleSound} title={sound ? "Mute moves" : "Enable move sounds"}>
+          {sound ? <Volume2/> : <VolumeX/>}
+        </button>
         <button className="icon" title="Flip board" onClick={() => flip(!flipped)}><ArrowUpDown/></button>
       </div>
       {assisted && <EvaluationBar fen={game.fen} suggest={suggest}/>}

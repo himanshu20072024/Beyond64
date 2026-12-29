@@ -10,6 +10,7 @@ const files = "abcdefgh"
 export default function ChessBoard({ fen, flipped, last, onMove, arrow }) {
   const chess = useMemo(() => new Chess(fen), [fen])
   const [selection, select] = useState(null)
+  const [focus, setFocus] = useState("e2")
   const [promotion, promote] = useState(null)
   const drag = useRef(null)
   const selected = selection?.fen === fen ? selection.square : null
@@ -19,6 +20,15 @@ export default function ChessBoard({ fen, flipped, last, onMove, arrow }) {
   const indexOf = sq => {
     const i = files.indexOf(sq[0]) + (8 - Number(sq[1])) * 8
     return flipped ? 63 - i : i
+  }
+  function navigate(event, i) {
+    const {key,currentTarget} = event
+    if (key === "Escape") select(null)
+    const delta = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[key]
+    if (!delta) return
+    event.preventDefault()
+    if ((i%8 === 0 && delta === -1) || (i%8 === 7 && delta === 1)) return
+    currentTarget.parentElement.querySelectorAll("[data-square]")[i+delta]?.focus()
   }
   function choose(square) {
     if (!onMove) return
@@ -74,6 +84,9 @@ export default function ChessBoard({ fen, flipped, last, onMove, arrow }) {
       const hint = moves.some(m => m.to === square)
       const title = piece ? (piece.color === "w" ? "White " : "Black ") + names[piece.type] : "empty"
       return <button type="button" key={square} data-square={square} aria-label={square + " " + title}
+        tabIndex={focus === square ? 0 : -1} onFocus={() => setFocus(square)}
+        onKeyDown={event => navigate(event,i)}
+        aria-pressed={selected === square}
         className={["square",(i%8+Math.floor(i/8))%2 ? "dark":"light",
           [last?.from,last?.to].includes(square) && "last", selected === square && "selected",
           hint && (piece ? "capture":"hint"), check && "check"].filter(Boolean).join(" ")}
