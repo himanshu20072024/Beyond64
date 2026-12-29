@@ -11,6 +11,7 @@ import { ensure } from "../utils/ApiError.js"
 
 const request = providerClient("https://api.chess.com", "Chess.com")
 const root = (username) => "/pub/player/" + encodeURIComponent(username.toLowerCase()) + "/games/"
+const poolOf = (url) => (url.toLowerCase().split("/").includes("daily") ? "daily" : "live")
 const gamePath =
   /^(?:https:\/\/(?:www\.)?chess\.com)?\/(?:game\/(live|daily)\/(\d+)|(?:live|daily)\/game\/(\d+))\/?$/i
 
@@ -58,6 +59,7 @@ async function monthGames(username, month) {
 function summary(g) {
   return {
     id: chesscomId(g.url),
+    pool: poolOf(g.url),
     date: dateOf(g.end_time * 1000),
     speed: g.time_class,
     result: gameResult(g.pgn),
@@ -82,8 +84,10 @@ export async function chessGames({ username, month, page, speed, date }) {
   }
 }
 
-export async function chessGame({ username, month, id }) {
-  const game = (await monthGames(username, month)).find((g) => chesscomId(g.url) === id)
+export async function chessGame({ username, month, id, pool }) {
+  const game = (await monthGames(username, month)).find(
+    (g) => chesscomId(g.url) === id && (!pool || poolOf(g.url) === pool)
+  )
   ensure(game, 404, "No completed standard game with that ID in this player’s monthly archive.")
   return { ...summary(game), pgn: game.pgn }
 }

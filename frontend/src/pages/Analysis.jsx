@@ -1,5 +1,9 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useSelector } from "react-redux"
+import ImportGames from "../components/ImportGames"
+import GameReview from "../components/GameReview"
+import { api, message } from "../services/api"
+import { gameName, manualSource, preview, providers } from "../services/imports"
 import EvaluationBar from "../components/EvaluationBar"
 import { Link, useLocation, useParams } from "react-router-dom"
 import { Chess } from "chess.js"
@@ -10,6 +14,9 @@ import {
   ChevronsRight,
   ArrowUpDown,
   Download,
+  FileUp,
+  FolderHeart,
+  Bookmark,
 } from "lucide-react"
 import ChessBoard from "../components/ChessBoard"
 import MoveHistory from "../components/MoveHistory"
@@ -39,51 +46,138 @@ export default function Analysis() {
 }
 
 function Workspace({ id, pgn }) {
+  const { data, error } = useApi(id ? "/games/" + id : null)
+  if (id && !data) return <p>{error || "Loading game…"}</p>
+  return <AnalysisBoard id={id} data={data} pgn={data?.pgn || pgn} />
+}
+
+function AnalysisBoard({ id, data, pgn }) {
+  const user = useSelector((s) => s.user)
   const [arrow, suggest] = useState(null)
   const [input, write] = useState("")
-  const { data, error } = useApi(id ? "/games/" + id : null)
-  const [line, setLine] = useState(() => sequence(new Chess()))
+  const [tab, browse] = useState(null)
+  const [item, setItem] = useState(null)
+  const [original, setOriginal] = useState(() => (pgn ? fromPGN(pgn) : sequence(new Chess())))
+  const [variation, branch] = useState(null)
   const [index, go] = useState(0)
   const [flipped, flip] = useState(false)
-  useEffect(() => {
-    if (data || pgn) {
-      setLine(fromPGN(data?.pgn || pgn))
-      go(0)
-    }
-  }, [data, pgn])
-  if (id && !data) return <p>{error || "Loading game…"}</p>
+  const [running, setRunning] = useState(false)
+  const [review, setReview] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [retry, setRetry] = useState(false)
+  const game = item?.game
+  const line = variation?.line || original
   const fen = position(line, index)
-  function change(next) {
-    setLine(next)
-    go(next.moves.length)
+
+  function open(next = null, atEnd = false) {
+    const source = next?.game
+    const replay = source?.pgn ? fromPGN(source.pgn) : sequence(new Chess(source?.initial))
+    setItem(next || {})
+    setOriginal(replay)
+    setReview(source?.review || null)
+    setRetry(false)
+    setRunning(false)
+    branch(null)
+    go(atEnd ? replay.moves.length : 0)
+    suggest(null)
+    write("")
+    browse(null)
   }
-  function load() {
-    const text = input.trim()
+
+  async function perform(task) {
+    setBusy(true)
     try {
-      if (!text || text.length > 100000) throw Error()
-      change(/^[rnbqkpRNBQKP1-8]+\//.test(text) ? sequence(new Chess(text)) : fromPGN(text))
-      write("")
-    } catch {
-      toast("Enter a valid FEN or PGN.")
+      await task()
+    } catch (err) {
+      toast(message(err))
+    } finally {
+      setBusy(false)
     }
   }
-  return (
-    <div className="match">
-      <ChessBoard
-        arrow={arrow}
-        onMove={(move) => change(extend(line, index, move))}
-        fen={fen}
-        flipped={flipped}
-        last={line.moves[index - 1]}
+
+  async function storeReview(key, result) {
+    try {
+      await api.patch("/imports/" + key, { review: result })
+      setRetry(false)
+      toast("Review saved")
+    } catch (err) {
+      setRetry(true)
+      toast("Review is still local. " + message(err))
+    }
+  }
+  function finish(result) {
+    setReview(result)
+    if (game?._id) perform(() => storeReview(game._id, result))
+  }
+  async function save() {
+    const {
+      data: { data: saved },
+    } = await api.post("/imports", item.source, { timeout: 24000 })
+    setItem({ game: saved.game })
+    toast(saved.created ? "Saved to library" : "Already in library")
+    if (review) await storeReview(saved.game._id, review)
+    else if (saved.game.review) setReview(saved.game.review)
+  }
+  function move(next) {
+    const updated = extend(line, index, next)
+    branch({ line: updated, origin: variation ? Math.min(variation.origin, index) : index })
+    go(index + 1)
+  }
+  if (tab)
+    return (
+      <ImportGames
+        start={tab}
+        close={() => browse(null)}
+        onOpen={open}
+        onDelete={(key) => {
+          if (key === game?._id) {
+            open()
+            browse("library")
+          }
+        }}
       />
-      <section className="panel stack">
-        <h2>{data ? data.players.w.username + " vs " + data.players.b.username : "Analysis"}</h2>
-        {data && (
-          <p>
-            {data.score} · {data.reason}
-          </p>
-        )}
-        <div className="row justify-between">
+    )
+
+  const native = !item && data
+  const total = line.moves.length
+  const locked = busy || running
+  return (
+    <div className="match analysis">
+      <div className="analysis-board">
+        <div className="analysis-tools">
+          <h2>Analysis</h2>
+          <div className="row">
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => {
+                setRunning(false)
+                browse("manual")
+              }}
+            >
+              <FileUp />
+              Import Games
+            </button>
+            <button
+              disabled={busy}
+              onClick={() => {
+                setRunning(false)
+                browse("library")
+              }}
+            >
+              <FolderHeart />
+              My library
+            </button>
+          </div>
+        </div>
+        <ChessBoard
+          arrow={running ? null : arrow}
+          onMove={locked ? undefined : move}
+          fen={fen}
+          flipped={flipped}
+          last={line.moves[index - 1]}
+        />
+        <div className="row justify-between metadata">
           <button className="icon" title="Start" disabled={!index} onClick={() => go(0)}>
             <ChevronsLeft />
           </button>
@@ -91,53 +185,124 @@ function Workspace({ id, pgn }) {
             <ChevronLeft />
           </button>
           <span>
-            {index} / {line.moves.length}
+            {index} / {total}
           </span>
           <button
             className="icon"
             title="Next"
-            disabled={index >= line.moves.length}
+            disabled={index >= total}
             onClick={() => go(index + 1)}
           >
             <ChevronRight />
           </button>
-          <button
-            className="icon"
-            title="End"
-            disabled={index >= line.moves.length}
-            onClick={() => go(line.moves.length)}
-          >
+          <button className="icon" title="End" disabled={index >= total} onClick={() => go(total)}>
             <ChevronsRight />
           </button>
           <button className="icon" title="Flip board" onClick={() => flip(!flipped)}>
             <ArrowUpDown />
           </button>
         </div>
-        <EvaluationBar fen={fen} suggest={suggest} />
-        <MoveHistory moves={line.moves} index={index} go={go} />
-        <label>
-          FEN or PGN
-          <textarea
-            value={input}
-            onChange={(e) => write(e.target.value)}
-            rows={2}
-            maxLength={100000}
-          />
-        </label>
-        <div className="pair">
-          <button onClick={load} disabled={!input.trim()}>
-            Import position
-          </button>
+      </div>
+      <section className="panel stack">
+        {native && (
+          <div>
+            <h2>
+              {data.players.w.username} vs {data.players.b.username}
+            </h2>
+            <p>
+              {data.score} · {data.reason}
+            </p>
+          </div>
+        )}
+        {game && (
+          <div className="grid gap-2">
+            <small className="eyebrow">
+              {providers[game.provider]}
+              {game._id && " · In library"}
+            </small>
+            <h2>{gameName(game)}</h2>
+            {game.moveCount > 0 && (game.whiteRating || game.blackRating) && (
+              <small>
+                White {game.whiteRating || "—"} · Black {game.blackRating || "—"}
+              </small>
+            )}
+            {game.moveCount > 0 && (
+              <p>
+                {[game.result, game.date, game.speed, game.control].filter(Boolean).join(" · ")}
+              </p>
+            )}
+            {!game._id &&
+              (user && !user.guest ? (
+                <button disabled={locked} onClick={() => perform(save)}>
+                  <Bookmark />
+                  Save to library
+                </button>
+              ) : (
+                <small>
+                  <Link className="accent" to="/login">
+                    Log in
+                  </Link>{" "}
+                  to save games and reviews.
+                </small>
+              ))}
+            {retry && (
+              <button
+                disabled={locked}
+                onClick={() => perform(() => storeReview(game._id, review))}
+              >
+                Retry saving review
+              </button>
+            )}
+          </div>
+        )}
+        {variation && original.moves.length > 0 && (
           <button
             onClick={() => {
-              change(sequence(new Chess()))
-              write("")
+              go(variation.origin)
+              branch(null)
             }}
           >
-            Reset position
+            Return to game
           </button>
+        )}
+        <EvaluationBar fen={running ? null : fen} suggest={suggest} />
+        {!variation && total > 0 && (
+          <GameReview
+            line={original}
+            index={index}
+            go={go}
+            review={review}
+            running={running}
+            setRunning={setRunning}
+            onComplete={finish}
+            busy={busy}
+          />
+        )}
+        <MoveHistory initial={line.initial} moves={line.moves} index={index} go={go} />
+        <div className="move-import">
+          <label>
+            FEN or PGN
+            <textarea
+              value={input}
+              placeholder="Position or completed game"
+              onChange={(e) => write(e.target.value)}
+              rows={2}
+              maxLength={100000}
+            />
+          </label>
+          <div className="pair">
+            <button
+              disabled={locked || !input.trim()}
+              onClick={() => perform(async () => open(await preview(manualSource(input)), true))}
+            >
+              Import position
+            </button>
+            <button disabled={busy} onClick={() => open()}>
+              Reset position
+            </button>
+          </div>
         </div>
-        {id && (
+        {native && id && (
           <button onClick={() => download(id)}>
             <Download />
             Download PGN

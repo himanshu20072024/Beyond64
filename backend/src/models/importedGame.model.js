@@ -16,6 +16,7 @@ const importedGame = new mongoose.Schema(
     fingerprint: { type: String, required: true, immutable: true },
     provider: { type: String, enum: ["chesscom", "lichess", "pgn", "fen"], required: true },
     externalId: String,
+    pool: String,
     white: String,
     black: String,
     whiteRating: Number,

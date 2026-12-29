@@ -8,14 +8,19 @@ export default function EvaluationBar({ fen, suggest }) {
   useEffect(() => {
     suggest(best || null)
   }, [best, suggest, fen])
+  if (!fen) return null
   if (error) return <p role="alert">{error}</p>
   return (
     <section className="grid gap-3">
       <div className="row justify-between">
         <b>Stockfish 19</b>
-        <label className="row">
+        <label className="row whitespace-nowrap">
           Depth
-          <select className="py-1" value={depth} onChange={(e) => setDepth(Number(e.target.value))}>
+          <select
+            style={{ width: "auto", paddingBlock: 6 }}
+            value={depth}
+            onChange={(e) => setDepth(Number(e.target.value))}
+          >
             {[8, 10, 12, 14, 16, 18].map((n) => (
               <option key={n}>{n}</option>
             ))}

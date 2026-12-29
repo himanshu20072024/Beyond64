@@ -1,0 +1,137 @@
+.review {
+  border-top: 1px solid var(--edge);
+  padding-top: 16px;
+  font-size: 14px;
+  gap: 13px;
+}
+.review select {
+  width: auto;
+  font-size: 13px;
+  padding: 7px 10px;
+}
+.review .small {
+  white-space: nowrap;
+}
+.review-scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.review-scores > div {
+  padding: 12px;
+  background: #111718;
+  border-radius: 12px;
+}
+.review-scores h2 {
+  color: var(--accent);
+  margin: 5px 0;
+}
+.review progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.review details summary {
+  cursor: pointer;
+  color: var(--soft);
+}
+.review [data-label="Mistake"] {
+  color: #ffc376;
+}
+.review [data-label="Blunder"] {
+  color: #ff978a;
+}
+.review .issues {
+  display: grid;
+  gap: 6px;
+  max-height: 130px;
+  overflow: auto;
+}
+.chart {
+  position: relative;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #283137;
+  margin: 6px 0;
+}
+.chart svg {
+  width: 100%;
+  height: 106px;
+}
+.chart input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: crosshair;
+  margin: 0;
+  padding: 0;
+}
+.chart:focus-within {
+  outline: 2px solid var(--accent);
+}
+.analysis-tools {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+}
+.analysis-tools button {
+  font-size: 14px;
+}
+.analysis-tools > .row {
+  flex-wrap: wrap;
+}
+.analysis-board {
+  align-self: start;
+  position: sticky;
+  top: 24px;
+  min-width: 0;
+}
+.analysis-board .board {
+  margin-top: 15px;
+}
+.analysis-board .metadata {
+  padding-top: 16px;
+}
+.match.analysis {
+  align-items: start;
+}
+.match.analysis .panel {
+  padding: 18px;
+}
+.analysis .moves {
+  max-height: 152px;
+}
+.analysis details summary {
+  cursor: pointer;
+}
+.analysis .move-import {
+  display: grid;
+  gap: 12px;
+}
+@media (max-width: 830px) {
+  .analysis-board {
+    position: static;
+  }
+  .analysis-tools {
+    gap: 6px;
+  }
+  .analysis-tools button {
+    padding: 9px 10px;
+  }
+  .review .row {
+    gap: 6px;
+  }
+}
+@media (min-width: 831px) {
+  .match.analysis {
+    grid-template-columns: minmax(0, 1.36fr) minmax(330px, 1fr);
+    max-width: 1160px;
+  }
+  .analysis-board {
+    width: min(100%, max(360px, calc(100dvh - 205px)));
+    margin-inline: auto;
+  }
+}

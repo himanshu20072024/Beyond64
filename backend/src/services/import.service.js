@@ -16,6 +16,7 @@ export const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Choose an arch
 const chessInput = z.strictObject({
   kind: z.literal("chesscom"),
   id: z.string().regex(/^\d{1,20}$/),
+  pool: z.enum(["daily", "live"]).optional(),
   username,
   month,
 })
@@ -62,12 +63,46 @@ export function fromURL(input) {
       400,
       "Enter one player’s username and the month the game finished."
     )
-    return parse(chessInput, { kind: "chesscom", id, username: input.username, month: input.month })
+    const pool = url.pathname.toLowerCase().split("/").includes("daily") ? "daily" : "live"
+    return parse(chessInput, {
+      kind: "chesscom",
+      id,
+      pool,
+      username: input.username,
+      month: input.month,
+    })
   }
   throw new ApiError(400, "Use a public Chess.com or Lichess game link.")
 }
 
-function validateBoard(board) {
+function validateBoard(board, fields) {
+  const [, , rights, target, halfmove, fullmove] = fields
+  ensure(/^\d{1,6}$/.test(halfmove) && /^[1-9]\d{0,5}$/.test(fullmove), 422, "Invalid counters.")
+  ensure(rights === "-" || /^K?Q?k?q?$/.test(rights), 422, "Invalid castling field.")
+  const has = (square, type, color) =>
+    board.get(square)?.type === type && board.get(square)?.color === color
+  for (const right of rights === "-" ? "" : rights) {
+    const color = right === right.toUpperCase() ? "w" : "b"
+    const rank = color === "w" ? "1" : "8"
+    const rook = right.toLowerCase() === "k" ? "h" : "a"
+    ensure(
+      has("e" + rank, "k", color) && has(rook + rank, "r", color),
+      422,
+      "Inconsistent castling rights."
+    )
+  }
+  if (target !== "-") {
+    const white = board.turn() === "w"
+    const file = target[0]
+    ensure(
+      Number(halfmove) === 0 &&
+        !board.get(target) &&
+        !board.get(file + (white ? "7" : "2")) &&
+        has(file + (white ? "5" : "4"), "p", white ? "b" : "w"),
+      422,
+      "Impossible en passant field."
+    )
+  }
   const pieces = board.board().flat().filter(Boolean)
   for (const colour of ["w", "b"]) {
     const side = pieces.filter((p) => p.color === colour)
@@ -87,9 +122,10 @@ function validateBoard(board) {
 
 export function parseFen(text) {
   try {
-    ensure(text.split(/\s+/).length === 6, 422, "FEN requires six fields.")
+    const fields = text.split(/\s+/)
+    ensure(fields.length === 6, 422, "FEN requires six fields.")
     const board = new Chess(text)
-    validateBoard(board)
+    validateBoard(board, fields)
     return { provider: "fen", initial: board.fen(), white: "White", black: "Black", moveCount: 0 }
   } catch {
     throw new ApiError(422, "Enter a valid standard chess FEN with both kings and six fields.")
@@ -101,7 +137,7 @@ const cleanTag = (value, fallback) =>
 
 export function parseGame(pgn) {
   ensure(Buffer.byteLength(pgn) <= 100000, 413, "Use a single PGN of at most 100 KB.")
-  const headers = [...pgn.matchAll(/^\s*\[(\w+)\s+"(.*)"\s*\]\s*$/gm)]
+  const headers = [...pgn.matchAll(/^[ \t]*\[(\w+)[ \t]+"(.*)"[ \t]*\][ \t]*$/gm)]
   const tags = new Set()
   for (const [, key, value] of headers) {
     ensure(
@@ -112,7 +148,16 @@ export function parseGame(pgn) {
     tags.add(key.toLowerCase())
     if (key.toLowerCase() === "variant")
       ensure(/^(standard|chess|normal)$/i.test(value), 422, "Only standard chess is supported.")
-    if (key.toLowerCase() === "fen") parseFen(value)
+    if (key.toLowerCase() === "fen") {
+      ensure(key === "FEN", 422, "Use a FEN header with SetUp.")
+      parseFen(value)
+    }
+    if (key.toLowerCase() === "termination")
+      ensure(
+        !/unterminated|ongoing|in progress/i.test(value),
+        422,
+        "A game marked as ongoing cannot be imported."
+      )
   }
   const main = pgn.replace(/\{[^}]*\}|;[^\r\n]*|^\[.*?\]$/gm, " ").trim()
   ensure(!main.endsWith("*"), 422, "A game marked as ongoing cannot be imported.")
@@ -124,6 +169,16 @@ export function parseGame(pgn) {
     throw new ApiError(422, "Could not replay this PGN. Check the headers and legal moves.")
   }
   const meta = board.getHeaders()
+  ensure(
+    !meta.FEN || meta.SetUp === "1" || meta.FEN === new Chess().fen(),
+    422,
+    "Custom starts require a SetUp header set to 1."
+  )
+  ensure(
+    !meta.Variant || /^(standard|chess|normal)$/i.test(meta.Variant),
+    422,
+    "Only standard chess is supported."
+  )
   const result = meta.Result
   const declared = headers.find(([_, key]) => key === "Result")?.[2]
   ensure(
@@ -132,7 +187,11 @@ export function parseGame(pgn) {
     "Supply a completed game with a consistent 1-0, 0-1 or 1/2-1/2 result."
   )
   const moves = board.history()
-  ensure(moves.length > 0 && moves.length <= 600, 422, "Import one game with 1–600 half-moves.")
+  ensure(
+    moves.length > 0 && moves.length <= 600 && !moves.includes("--"),
+    422,
+    "Import one game with 1–600 half-moves."
+  )
   const start = meta.FEN ? parseFen(meta.FEN).initial : new Chess().fen()
   if (board.isCheckmate())
     ensure(
@@ -162,7 +221,11 @@ export function parseGame(pgn) {
             : "classical"
   // Store only a clean main line. Never render supplier HTML, arbitrary tags or comments.
   const replay = new Chess(start)
-  for (const move of moves) replay.move(move)
+  try {
+    for (const move of moves) replay.move(move, { strict: true })
+  } catch {
+    throw new ApiError(422, "Moves do not match the starting position.")
+  }
   replay.setHeader("Result", result)
   const white = cleanTag(meta.White, "White"),
     black = cleanTag(meta.Black, "Black")

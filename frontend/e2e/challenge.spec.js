@@ -1,18 +1,5 @@
 import { test, expect } from "@playwright/test"
-import { randomUUID } from "node:crypto"
-
-async function register(page, name) {
-  const password = randomUUID()
-  await page.goto("/register")
-  await page.getByLabel("Username").fill(name)
-  await page.getByLabel("Full name").fill(name + " Player")
-  await page.getByLabel("Email").fill(name + "@example.test")
-  await page.getByLabel("Password", { exact: true }).fill(password)
-  await page.getByLabel("Confirm password").fill(password)
-  await page.getByRole("button", { name: "Register" }).click()
-  await expect(page).toHaveURL("/")
-  await expect(page.getByRole("status")).toContainText("online")
-}
+import { register } from "./register"
 
 for (const direct of [false, true])
   test(direct ? "direct challenge" : "public challenge", async ({ browser }) => {

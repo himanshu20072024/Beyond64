@@ -1,0 +1,105 @@
+.panel.imports {
+  width: min(100%, 1024px);
+  gap: 22px;
+}
+.import-tabs,
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  min-width: 0;
+}
+.import-tabs {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--edge);
+}
+.import-tabs button {
+  flex: 1 0 auto;
+  white-space: nowrap;
+}
+.filters label {
+  flex: 1 1 142px;
+  min-width: 0;
+}
+.filters .row {
+  align-self: center;
+  flex: 0 0 auto;
+}
+.file-drop {
+  position: relative;
+  padding: 25px;
+  border-radius: 12px;
+  border: 1px dashed #4e6663;
+  justify-items: center;
+  cursor: pointer;
+  color: var(--accent);
+}
+.file-drop:focus-within {
+  outline: 2px solid var(--accent);
+}
+.file-drop input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.game-rows article {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--edge);
+  gap: 8px;
+}
+.game-choice {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.7fr 1fr 72px 20px;
+  min-width: 0;
+  background: none;
+  border: none;
+  text-align: left;
+  padding: 15px 8px;
+}
+.game-choice span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.game-choice small,
+.game-meta {
+  font-weight: 500;
+  font-size: 14px;
+}
+.game-choice .outcome {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.outcome[data-result="Win"] {
+  color: var(--accent);
+}
+.outcome[data-result="Loss"] {
+  color: #ffab92;
+}
+@media (max-width: 720px) {
+  .imports .filters > * {
+    flex: 1 1 100%;
+  }
+  .game-choice {
+    grid-template-columns: 1fr auto;
+    padding: 12px 0;
+  }
+  .game-meta {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .game-choice svg {
+    display: none;
+  }
+  .game-rows article > .row {
+    flex-direction: column;
+  }
+  .import-tabs button {
+    font-size: 13px;
+    padding: 10px;
+  }
+}

@@ -51,6 +51,19 @@ test("reject unfinished, conflicting, illegal or non-standard games and invalid 
   expect(() => parseFen("8/8/8/8/8/8/5Kk1/8 w - - 0 1")).toThrow()
 })
 
+test("FEN and PGN setup validation includes rights, counters and en passant", () => {
+  const start = "7k/P7/8/8/8/8/8/7K w - - 0 1"
+  for (const fields of ["K - 0 1", "- a6 0 1", "- - 0 1x", "- - 0x 1"]) {
+    expect(() => parseFen(start.replace("- - 0 1", fields))).toThrow()
+  }
+  expect(parseFen("7k/8/8/3pP3/8/8/8/7K w - d6 0 10").initial).toContain("d6")
+  const header = '[FEN "' + start + '"]\n\n'
+  expect(() => parseGame(header + "1. e4 1-0")).toThrow(/SetUp/)
+  expect(parseGame('[SetUp "1"]\n' + header + "1. a8=Q+ 1-0").initial).toBe(start)
+  expect(() => parseGame('[Termination "unterminated"]\n' + pgn)).toThrow()
+  expect(() => parseGame("1. -- e5 0-1")).toThrow()
+})
+
 test("untrusted links and private player URLs never reach fetch", () => {
   const withUser = new URL("https://lichess.org/12345678")
   withUser.username = "test-user"
@@ -84,6 +97,28 @@ test("coalesce identical requests, serialize distinct ones, and stop on 429", as
     await expect(load("/busy")).rejects.toMatchObject({ status: 429 })
     await expect(load("/new")).rejects.toMatchObject({ status: 429 })
     expect(mock).toHaveBeenCalledTimes(3)
+  } finally {
+    mock.mockRestore()
+  }
+})
+
+test("unavailable usernames, conditional requests and private responses", async () => {
+  const load = providerClient("https://api.chess.com", "Chess.com")
+  const mock = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
+    if (url.pathname === "/absent") return new Response("", { status: 404 })
+    if (options.headers["If-None-Match"] === "tag") return new Response(null, { status: 304 })
+    if (url.pathname === "/public")
+      return new Response("games", { headers: { "Cache-Control": "no-cache", ETag: "tag" } })
+    return new Response("uncached", { headers: { "Cache-Control": "private" } })
+  })
+  try {
+    await expect(load("/absent")).rejects.toMatchObject({ status: 404 })
+    await load("/public")
+    await expect(load("/public")).resolves.toBe("games")
+    expect(mock.mock.calls[2][1].headers["If-None-Match"]).toBe("tag")
+    await load("/private")
+    await load("/private")
+    expect(mock).toHaveBeenCalledTimes(5)
   } finally {
     mock.mockRestore()
   }
@@ -132,6 +167,14 @@ test("official response shapes, standard filters, pagination and ongoing exclusi
       (await preview({ kind: "chesscom", username: "Theta", month: "2024-01", id: "1234" }))
         .externalId
     ).toBe("1234")
+    await expect(
+      preview({
+        kind: "url",
+        url: "https://www.chess.com/game/daily/1234",
+        username: "Theta",
+        month: "2024-01",
+      })
+    ).rejects.toMatchObject({ status: 404 })
     const page = await lichessGames({ username: "Theta" })
     expect(page.games).toHaveLength(9)
     expect(page.next).toBe(game.createdAt - 9001)

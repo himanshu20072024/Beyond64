@@ -35,7 +35,7 @@ export function providerClient(origin, name) {
       if (previous?.etag) headers["If-None-Match"] = previous.etag
       const response = await fetch(url, { headers, signal, redirect: "error" })
       if (response.status === 304 && previous) {
-        previous.expires = Date.now() + ttl
+        previous.expires = Date.now() + previous.maxAge
         return previous.text
       }
       if (!response.ok) {
@@ -56,11 +56,16 @@ export function providerClient(origin, name) {
       forget(key)
       if (!/no-store|private/i.test(control)) {
         const bytes = text.length * 2
-        const maxAge = seconds === undefined ? ttl : Math.min(ttl, Number(seconds) * 1000)
+        const maxAge = /no-cache/i.test(control)
+          ? 0
+          : seconds === undefined
+            ? ttl
+            : Math.min(ttl, Number(seconds) * 1000)
         cache.set(key, {
           text,
           bytes,
           etag: response.headers.get("etag"),
+          maxAge,
           expires: Date.now() + maxAge,
         })
         cacheBytes += bytes
