@@ -21,7 +21,7 @@ export function Stats({ user }) {
 export default function Profile() {
   const { username } = useParams()
   const current = useSelector(s => s.user)
-  const other = useApi(username ? "/users/"+encodeURIComponent(username) : null)
+  const other = useApi(username ? "/users/profile/"+encodeURIComponent(username) : null)
   const player = username ? other.data : current
   const [editing,setEditing] = useState(false)
   const dispatch = useDispatch()

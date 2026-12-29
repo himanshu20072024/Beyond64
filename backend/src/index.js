@@ -1,5 +1,6 @@
 import { resultWriter } from "./services/history.service.js"
 import { connectDatabase } from "./db/index.js"
+import { once } from "node:events"
 import http from "node:http"
 import { pathToFileURL } from "node:url"
 import { Server } from "socket.io"
@@ -24,12 +25,21 @@ export function createServer() {
 
 export async function start() {
   const closeDb = await connectDatabase()
-  const runtime = createServer()
-  runtime.io.results = resultWriter(runtime.io)
-  runtime.server.listen(config.PORT, () => {
-    console.log(JSON.stringify({ event: "listening", port: config.PORT }))
-  })
+  let runtime
+  try {
+    runtime = createServer()
+    runtime.io.results = resultWriter(runtime.io)
+    runtime.server.listen(config.PORT, config.HOST)
+    await once(runtime.server,"listening")
+    console.log(JSON.stringify({ event:"listening", port:config.PORT }))
+  } catch (error) {
+    await runtime?.close()
+    await closeDb()
+    throw error
+  }
   async function shutdown() {
+    process.off("SIGINT",shutdown)
+    process.off("SIGTERM",shutdown)
     await runtime.close()
     await runtime.io.results.drain()
     await closeDb()
@@ -40,7 +50,7 @@ export async function start() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   start().catch(error => {
-    console.error(JSON.stringify({event:"startup_failed",type:error.name,hint:"Check MongoDB replica set and environment settings."}))
+    console.error(JSON.stringify({event:"startup_failed",type:error.name,code:error.code,hint:"Check the port, replica set, frontend build and environment."}))
     process.exitCode = 1
   })
 }

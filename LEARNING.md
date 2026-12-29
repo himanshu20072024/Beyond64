@@ -43,3 +43,7 @@ A fresh test database cannot prove data survives restarts. The second check crea
 ## Testing order
 
 Test a rule with a known position, then test the event with real sockets, and finally exercise the interface with independent browser contexts. Multiple tabs share credentials. Separate contexts simulate separate players. Compare `rules.test.js`, `game.test.js` and `rooms.spec.js`.
+
+## Two ways to serve the interface
+
+Vite handles frontend development. The browser contacts the API on a separate port. For deployment, Express can serve the static build from the same origin as the socket and API. The smoke test exercises this path and the browser security headers.

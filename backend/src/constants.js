@@ -2,6 +2,9 @@ import "dotenv/config"
 import { z } from "zod"
 
 const env = z.object({
+  HOST: z.string().default("127.0.0.1"),
+  TRUST_LOCAL_PROXY: z.enum(["true","false"]).default("false").transform(value => value === "true"),
+  SERVE_FRONTEND: z.enum(["true","false"]).default("false").transform(value => value === "true"),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   CORS_ORIGIN: z.url().default("http://localhost:5173"),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
@@ -17,5 +20,6 @@ const env = z.object({
 if (env.ACCESS_TOKEN_SECRET === env.REFRESH_TOKEN_SECRET) throw Error("Use distinct signing keys")
 export const config = env
 export const production = env.NODE_ENV === "production"
+if (production && !config.CORS_ORIGIN.startsWith("https://")) throw Error("Set CORS_ORIGIN to the public HTTPS origin.")
 export const cookieOptions = { httpOnly: true, sameSite: "lax", secure: production, path: "/" }
 export const v1 = "/api/v1"

@@ -45,6 +45,6 @@ test("profile changes require a trusted origin and authenticated session", async
   await request(site.app).patch(path).set("Cookie",user.cookie).send(values).expect(403)
   await request(site.app).patch(path).set("Origin",config.CORS_ORIGIN).send(values).expect(401)
   await request(site.app).patch(path).set("Cookie",user.cookie).set("Origin",config.CORS_ORIGIN).send(values).expect(200)
-  const res = await request(site.app).get("/api/v1/users/editor").expect(200)
+  const res = await request(site.app).get("/api/v1/users/profile/editor").expect(200)
   expect(res.body.data).toMatchObject({...values,online:true})
 })

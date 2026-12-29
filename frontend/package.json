@@ -8,7 +8,8 @@
     "dev": "vite",
     "e2e": "playwright test",
     "predev": "node scripts/engine.js",
-    "prebuild": "node scripts/engine.js"
+    "prebuild": "node scripts/engine.js",
+    "smoke": "playwright test --config=playwright.built.config.js"
   },
   "keywords": [],
   "author": "",

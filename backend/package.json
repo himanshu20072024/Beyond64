@@ -7,7 +7,8 @@
     "test": "vitest run --no-file-parallelism",
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "setup": "node scripts/setup.js"
+    "setup": "node scripts/setup.js",
+    "db:prepare": "node scripts/prepare.js"
   },
   "keywords": [],
   "author": "",
