@@ -1,7 +1,9 @@
 import { useState } from "react"
+import { options, preferences } from "../utils/premove"
 import { animationSpeed, speeds } from "../components/ChessBoard/motion"
 
 export default function Settings() {
+  const [prefs, configure] = useState(preferences)
   const [speed, setSpeed] = useState(animationSpeed)
   const [theme, setTheme] = useState(localStorage.getItem("board") || "pine")
   const [coordinates, setCoordinates] = useState(localStorage.getItem("coordinates") !== "off")
@@ -52,6 +54,26 @@ export default function Settings() {
         />{" "}
         Show coordinates
       </label>
+      <h2>Live play</h2>
+      {Object.entries(options).map(([key, label]) => (
+        <label className="row" key={key}>
+          <input
+            type="checkbox"
+            checked={prefs[key]}
+            onChange={(event) => {
+              const value = event.target.checked
+              localStorage.setItem("premove-" + key, value ? "on" : "off")
+              configure({ ...prefs, [key]: value })
+            }}
+          />
+          {label}
+        </label>
+      ))}
+      <small>
+        Queue up to five moves on your opponent’s turn. Press Escape, right-click the board or tap
+        Cancel to clear them. Each premove costs at least 0.1 seconds. Turn off Auto Queen to choose
+        a promotion piece.
+      </small>
       <p>Board preferences are saved in this browser.</p>
     </section>
   )

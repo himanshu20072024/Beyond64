@@ -8,6 +8,9 @@ Read [the installation and API reference](README.md) and [the learning roadmap](
 
 ## Live gameplay
 
+- Players can queue up to five private premoves with mouse, touch or keyboard. A projected position supports follow-up moves, recaptures, castling and promotion. The client rechecks each move against the latest server FEN. The server enforces the seat, turn, version, chess rules and clock, including a 100 ms minimum on moves marked as premoves. As the queue lives in the browser, the server cannot distinguish an unmarked automated submission from an ordinary move.
+- Regression coverage includes a five-move sequence with two players and a spectator, socket privacy and duplicates, settings, cancellation, reconnects, en passant, promotion, check, checkmate and flag fall before increment.
+
 - The board animates changes in displayed positions. Castling moves both pieces, en passant removes the bypassed pawn, and promotion reveals the selected piece on arrival. A dragged piece stays at its destination on server confirmation. Animation cleanup runs independently of the clock and socket handlers.
 - Players and spectators can browse the SAN move list independently. The client uses chess.js to reconstruct positions and captures, reusing previously confirmed moves. Reconnecting rebuilds the same line from the room snapshot. The live clock, move version and authoritative position remain under server control.
 - Player cards group captured pieces and show the material lead computed from the displayed position. Analysis uses the same material calculation for imports and variations.

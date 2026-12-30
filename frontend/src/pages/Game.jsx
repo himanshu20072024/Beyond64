@@ -7,6 +7,7 @@ import { fromPGN, position, replaySnapshot } from "../utils/replay"
 import { startReview, grades, summarize } from "../utils/review"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
+import useLiveMoves from "../hooks/useLiveMoves"
 import useMoveSound from "../hooks/useMoveSound"
 import { Volume2, VolumeX, ArrowUpDown } from "lucide-react"
 import ChessClock from "../components/ChessClock"
@@ -37,19 +38,22 @@ export default function Game({ room }) {
   const following = cursor === null
   const fen = following ? game.fen : position(line, index)
   const totals = useMemo(() => material(fen, line.moves, index), [fen, line, index])
-  const canPlay = ready && following && !result && me === turn
+  const { onMove, plan, autoQueen, cancel } = useLiveMoves(game, me, ready && following && !result)
   const assisted = room.mode === "assisted" && me && !result && following
   function go(next) {
-    if (next < moves.length) suggest(null)
+    if (next < moves.length) {
+      suggest(null)
+      cancel()
+    }
     setCursor((old) =>
       next >= moves.length ? null : { index: next, seen: old?.seen ?? moves.length }
     )
   }
   const [dismissed, dismiss] = useState(false)
-  async function act(action, move) {
-    if (action === "move" && !canPlay) return false
+  async function act(action) {
+    if (action === "resign" || action === "accept") cancel()
     try {
-      await send("game:act", { id, version, action, move })
+      await send("game:act", { id, version, action })
     } catch (error) {
       toast(error.message)
       return false
@@ -93,9 +97,32 @@ export default function Game({ room }) {
           fen={fen}
           flipped={flipped}
           last={line.moves[index - 1]}
-          onMove={canPlay ? (move) => act("move", move) : null}
+          onMove={onMove}
+          plan={plan}
+          autoQueen={autoQueen}
+          onCancel={cancel}
         />
         {card(flipped ? "b" : "w")}
+        {plan && plan.queue.length > 0 && (
+          <div className="premove-strip">
+            <div aria-live="polite">
+              <strong>
+                Premoves {plan.queue.length}/{plan.limit}
+              </strong>
+              <ol aria-label="Queued premoves">
+                {plan.queue.map(({ ply, move }) => (
+                  <li key={ply}>
+                    {move.from}–{move.to}
+                    {move.promotion && "=" + move.promotion.toUpperCase()}
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <button onClick={cancel} aria-label="Cancel premoves">
+              Cancel
+            </button>
+          </div>
+        )}
       </div>
       <section className="panel stack">
         <RoomHeader room={room} />

@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test"
 
-async function openRoom(browser) {
+async function openRoom(browser, hasTouch = false) {
   const context = await browser.newContext()
   const host = await context.newPage()
-  const opponent = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const mobile = await browser.newContext({ hasTouch, viewport: { width: 390, height: 844 } })
+  const opponent = await mobile.newPage()
   const watcher = await browser.newPage()
   await host.goto("/rooms")
   await host.getByLabel("Room name").fill("Night game")
@@ -69,7 +70,7 @@ test("independent sessions create, join and watch a private room", async ({ brow
   expect(
     await opponent.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
   ).toBeTruthy()
-  await Promise.all([context.close(), opponent.close(), watcher.close()])
+  await Promise.all([context.close(), opponent.context().close(), watcher.close()])
 })
 
 test("two players and a spectator can rewind independently as moves and clocks continue", async ({
@@ -174,5 +175,228 @@ test("two players and a spectator can rewind independently as moves and clocks c
   await expect(opponent.locator(".travelling")).toHaveCount(0)
   await host.screenshot({ path: info.outputPath("live.png"), fullPage: true })
   await opponent.screenshot({ path: info.outputPath("rewind.png"), fullPage: true })
-  await Promise.all([context.close(), opponent.close(), watcher.close()])
+  await Promise.all([context.close(), opponent.context().close(), watcher.close()])
+})
+
+const tile = (page, square) => page.locator('[data-square="' + square + '"]')
+async function enter(page, from, to) {
+  await tile(page, from).click()
+  await tile(page, to).click()
+}
+async function live(page, from, to) {
+  await expect(page.getByText("Your move")).toBeVisible()
+  await enter(page, from, to)
+}
+
+test("five private premoves follow replies once each, including castling and a projected rook drag", async ({
+  browser,
+}, info) => {
+  const { context, host, opponent, watcher } = await openRoom(browser, true)
+  const strip = opponent.locator(".premove-strip")
+  await opponent.evaluate(() => {
+    window.commands = []
+    const send = WebSocket.prototype.send
+    WebSocket.prototype.send = function (data) {
+      if (typeof data === "string" && data.includes('"game:act"')) window.commands.push(data)
+      return send.call(this, data)
+    }
+  })
+  await enter(watcher, "e7", "e5")
+  await expect(watcher.locator(".premove")).toHaveCount(0)
+  await enter(opponent, "e7", "e5")
+  await expect(strip).toContainText("1/5")
+  await tile(opponent, "a3").click({ button: "right" })
+  await expect(strip).toHaveCount(0)
+  await enter(opponent, "a7", "a6")
+  await opponent.keyboard.press("Escape")
+  await expect(strip).toHaveCount(0)
+  await tile(opponent, "a7").tap()
+  await tile(opponent, "a6").tap()
+  await opponent.getByLabel("Cancel premoves").tap()
+  await expect(strip).toHaveCount(0)
+  await tile(opponent, "e7").dragTo(tile(opponent, "e5"))
+  await enter(opponent, "g8", "f6")
+  await enter(opponent, "f8", "c5")
+  await enter(opponent, "e8", "g8")
+  await tile(opponent, "f8").dragTo(tile(opponent, "e8"))
+  await enter(opponent, "b7", "b6")
+  await expect(strip).toContainText("5/5")
+  await expect(strip.locator("li")).toHaveText(["e7–e5", "g8–f6", "f8–c5", "e8–g8", "f8–e8"])
+  await expect(tile(opponent, "e7")).toHaveClass(/premove/)
+  await expect(tile(opponent, "e5")).toHaveClass(/premove/)
+  await expect(opponent.getByLabel("e7 Black pawn")).toBeVisible()
+  expect(await opponent.evaluate(() => window.commands)).toEqual([])
+  for (const page of [host, watcher]) {
+    await expect(
+      page.locator(".premove, .premove-strip, .planned-piece, .moves button")
+    ).toHaveCount(0)
+  }
+  expect(await opponent.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+    true
+  )
+  await opponent.screenshot({ path: info.outputPath("queue.png") })
+  await opponent.getByTitle("Flip board").click()
+  await expect(tile(opponent, "g8").locator(".premove-number")).toHaveText("4")
+  await host.getByText("Offer draw").click()
+  await expect(opponent.getByText("Accept draw")).toBeVisible()
+  for (const [from, to, response] of [
+    ["e2", "e4", "e5"],
+    ["b1", "c3", "Nf6"],
+    ["d2", "d3", "Bc5"],
+    ["g1", "f3", "O-O"],
+    ["a2", "a3", "Re8"],
+  ]) {
+    await live(host, from, to)
+    await expect(watcher.locator(".moves button").last()).toHaveText(response)
+  }
+  await expect(strip).toHaveCount(0)
+  await expect(host.locator(".moves button")).toHaveCount(10)
+  const commands = await opponent.evaluate(() => window.commands)
+  expect(commands).toHaveLength(5)
+  expect(commands.every((c) => c.includes('"premove":true'))).toBeTruthy()
+  await Promise.all([context.close(), opponent.context().close(), watcher.close()])
+})
+
+test("premove en passant works and a failed capture clears the rest of the queue", async ({
+  browser,
+}) => {
+  const { context, host, opponent, watcher } = await openRoom(browser)
+  await live(host, "e2", "e4")
+  await live(opponent, "a7", "a6")
+  await live(host, "e4", "e5")
+  await expect(host.getByText("Black to move")).toBeVisible()
+  await enter(host, "e5", "d6")
+  await enter(host, "d6", "e7")
+  await enter(host, "g1", "f3")
+  await expect(host.locator(".premove-strip")).toContainText("3/5")
+  await live(opponent, "d7", "d5")
+  await expect(watcher.getByText(/en passant to d6/)).toBeVisible()
+  await expect(host.locator(".premove-strip")).toContainText("2/5")
+  await live(opponent, "e7", "e6")
+  await expect(host.getByText(/is no longer legal/)).toBeVisible()
+  await expect(host.locator(".premove-strip")).toHaveCount(0)
+  await expect(host.getByText("Your move")).toBeVisible()
+  await live(host, "a2", "a3")
+  await live(opponent, "b7", "b6")
+  await expect(host.getByText("Your move")).toBeVisible()
+  await expect(host.getByLabel("g1 White knight")).toBeVisible()
+  await Promise.all([context.close(), opponent.context().close(), watcher.close()])
+})
+
+test("premove settings persist, and history, disconnect and checkmate clear private plans", async ({
+  browser,
+}) => {
+  const { context, host, opponent, watcher } = await openRoom(browser)
+  const settings = await opponent.context().newPage()
+  await settings.goto("/settings")
+  const options = [
+    "Enable Premoves",
+    "Allow Multiple Premoves",
+    "Auto Queen Promotion",
+    "Show Premove Highlights",
+  ]
+  for (const name of options) {
+    await expect(settings.getByLabel(name)).toBeChecked()
+    await settings.getByLabel(name).uncheck()
+  }
+  await settings.reload()
+  for (const name of options) await expect(settings.getByLabel(name)).not.toBeChecked()
+  await enter(opponent, "e7", "e5")
+  const strip = opponent.locator(".premove-strip")
+  await expect(strip).toHaveCount(0)
+  await settings.getByLabel("Enable Premoves").check()
+  await enter(opponent, "e7", "e5")
+  await enter(opponent, "b8", "c6")
+  await expect(strip).toContainText("1/1")
+  await expect(strip.locator("li")).toHaveCount(1)
+  await expect(opponent.locator(".premove")).toHaveCount(0)
+  await settings.close()
+  await opponent.evaluate(async () => {
+    const { socket } = await import("/src/services/socket.js")
+    socket.disconnect()
+  })
+  await expect(strip).toHaveCount(0)
+  await opponent.evaluate(async () => {
+    const { socket } = await import("/src/services/socket.js")
+    socket.connect()
+  })
+  await live(host, "f2", "f3")
+  await expect(opponent.getByText("Your move")).toBeVisible()
+  await live(opponent, "e7", "e5")
+  await expect(opponent.getByText("White to move")).toBeVisible()
+  await enter(opponent, "d8", "h4")
+  await expect(strip).toHaveCount(1)
+  await opponent.getByTitle("First position").click()
+  await expect(strip).toHaveCount(0)
+  await enter(opponent, "a7", "a5")
+  await expect(strip).toHaveCount(0)
+  await opponent.getByText("Return to Live").click()
+  await live(host, "g2", "g4")
+  await expect(host.getByText("Black to move")).toBeVisible()
+  await enter(host, "a2", "a4")
+  await expect(host.locator(".premove-strip")).toHaveCount(1)
+  await live(opponent, "d8", "h4")
+  await expect(host.getByRole("dialog")).toContainText("Checkmate")
+  await expect(host.locator(".premove-strip, .premove")).toHaveCount(0)
+  await expect(watcher.locator(".moves button")).toHaveCount(4)
+  await Promise.all([context.close(), opponent.context().close(), watcher.close()])
+})
+
+test("premove promotions support a preselected knight and automatic queen", async ({ browser }) => {
+  const { context, host, opponent, watcher } = await openRoom(browser)
+  const settings = await context.newPage()
+  await settings.goto("/settings")
+  await settings.getByLabel("Auto Queen Promotion").uncheck()
+  await settings.close()
+  for (const [from, to, reply, end] of [
+    ["a2", "a4", "h7", "h5"],
+    ["a4", "a5", "h5", "h4"],
+    ["a5", "a6", "h4", "h3"],
+  ]) {
+    await live(host, from, to)
+    await live(opponent, reply, end)
+  }
+  await live(host, "a6", "b7")
+  await expect(host.getByText("Black to move")).toBeVisible()
+  await enter(host, "b7", "a8")
+  await host.getByRole("button", { name: "knight", exact: true }).click()
+  await expect(host.locator(".premove-strip")).toContainText("b7–a8=N")
+  await live(opponent, "h3", "g2")
+  await expect(watcher.getByLabel("a8 White knight")).toBeVisible()
+  await live(opponent, "b8", "c6")
+  await expect(opponent.getByText("White to move")).toBeVisible()
+  await enter(opponent, "g2", "h1")
+  await expect(opponent.locator(".premove-strip")).toContainText("g2–h1=Q")
+  await live(host, "b2", "b3")
+  await expect(watcher.getByLabel("h1 Black queen")).toBeVisible()
+  await expect(watcher.locator(".moves button").last()).toHaveText("gxh1=Q")
+  await Promise.all([context.close(), opponent.context().close(), watcher.close()])
+})
+
+test("a premove can recapture on an occupied square but cannot ignore a check", async ({
+  browser,
+}) => {
+  const { context, host, opponent, watcher } = await openRoom(browser)
+  await live(host, "e2", "e4")
+  await live(opponent, "d7", "d5")
+  await live(host, "e4", "d5")
+  await expect(host.getByText("Black to move")).toBeVisible()
+  await enter(host, "d2", "d4")
+  await enter(host, "g1", "f3")
+  await live(opponent, "d8", "d5")
+  await expect(watcher.locator(".moves button").last()).toHaveText("d4")
+  await live(opponent, "d5", "e4")
+  await expect(host.getByText(/is no longer legal/)).toBeVisible()
+  await expect(host.locator(".moves button").last()).toHaveText("Qe4+")
+  await expect(tile(host, "e1")).toHaveClass(/check/)
+  await live(host, "f1", "e2")
+  await live(opponent, "e4", "d4")
+  await live(host, "c2", "c3")
+  await expect(host.getByText("Black to move")).toBeVisible()
+  await enter(host, "e2", "d1")
+  await expect(host.locator(".premove-strip")).toContainText("e2–d1")
+  await live(opponent, "d4", "d1")
+  await expect(watcher.locator(".moves button").last()).toHaveText("Bxd1")
+  await expect(host.getByLabel("d1 White bishop")).toBeVisible()
+  await Promise.all([context.close(), opponent.context().close(), watcher.close()])
 })

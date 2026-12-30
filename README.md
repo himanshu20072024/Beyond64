@@ -22,6 +22,14 @@ Beyond64 is an original real-time chess application for browsers. Open a private
 | Rapid | 10+0, 15+10, 30+0 |
 | Private custom | 1–180 minutes and 0–60 seconds |
 
+## Queue premoves
+
+On your opponent’s turn, click two squares or drag a piece. To continue a sequence, pick up a piece from its planned destination. Coral squares and numbers mark the order. Your private list below the board shows up to five moves. Right-click the board, press Escape or tap **Cancel** to clear it.
+
+**Settings → Live play** saves four preferences in this browser. All start enabled. Turn off **Allow Multiple Premoves** for a one-move limit or **Auto Queen Promotion** to choose a piece before submitting a live move or queuing a promotion. **Show Premove Highlights** controls the board overlays. The list remains available when the overlays are hidden.
+
+The queue stays in the current tab. Each reply triggers a fresh legality check, including checks, castling rights, promotions and en passant. Only the next legal move is sent. An illegal move, disconnect, leaving the live position or ending the game clears the plan. Spectators cannot queue moves. Each premove costs the greater of 100 ms and the elapsed server time for that turn. Reaching zero ends the game before any increment.
+
 ## Follow a live game
 
 **Move history** shows standard algebraic notation (SAN) in White and Black columns. The list follows new moves until you select an earlier position. Players and spectators each have their own view.
@@ -167,7 +175,7 @@ Connect with credentials to the default namespace after establishing the HTTP se
 | `room:create` | `name, playerPassword, spectatorPassword, colour, control, mode, consent`. Returns room ID. Ten attempts/minute per IP |
 | `room:join` | `id, password, colour, consent`. Returns ID on authorized entry. Fifteen attempts/minute per IP |
 | `room:leave` | `{}`. A player forfeits an active game. Spectators leave independently |
-| `game:act` | `id, version, action`. For `move` include `move:{from,to,promotion?}`. Other actions are `resign, offer, accept, decline, rematch` |
+| `game:act` | `id, version, action`. For `move` include `move:{from,to,promotion?}`. Set `premove:true` only when executing a queued move. Other actions are `resign, offer, accept, decline, rematch` |
 | `challenge:create` | `time, colour, target?`. Time is a preset string. A target account ID creates a direct invitation. Public games assign random colours. Returns challenge ID |
 | `challenge:respond` | `id, action` where action is `accept, decline, cancel`. An acceptance returns the paired room ID |
 
