@@ -2,9 +2,16 @@
 
 ## Current milestone
 
-All nine original development milestones and the Import Games extension to milestone 8 are implemented and tested locally. The repository contains a runnable single-server application. No public deployment has been made.
+All nine original development milestones and the Import Games extension to milestone 8 are implemented and tested locally. Beyond64 runs as a single service at [beyond64.onrender.com](https://beyond64.onrender.com).
 
 Read [the installation and API reference](README.md) and [the learning roadmap](LEARNING.md). Start the backend and frontend separately in development. The alternate same-origin build uses `SERVE_FRONTEND=true` after building the frontend.
+
+## Live gameplay
+
+- The board animates changes in displayed positions. Castling moves both pieces, en passant removes the bypassed pawn, and promotion reveals the selected piece on arrival. A dragged piece stays at its destination on server confirmation. Animation cleanup runs independently of the clock and socket handlers.
+- Players and spectators can browse the SAN move list independently. The client uses chess.js to reconstruct positions and captures, reusing previously confirmed moves. Reconnecting rebuilds the same line from the room snapshot. The live clock, move version and authoritative position remain under server control.
+- Player cards group captured pieces and show the material lead computed from the displayed position. Analysis uses the same material calculation for imports and variations.
+- New browser coverage exercises a three-session room, moves arriving during replay, disabled move input, ticking clocks, a reconnect after en passant, capture grouping, castling, board flipping, speed preferences, reduced motion and reverse promotion playback.
 
 ## Analysis extension — Import Games · Complete
 
@@ -38,19 +45,19 @@ The code was formatted for study in `923ef61`. Reconnection and friend availabil
 | Check | Passed | Failed | Skipped |
 | --- | ---: | ---: | ---: |
 | Backend Vitest, Supertest, Socket.IO and MongoDB | 40 | 0 | 0 |
-| Frontend Vitest | 5 | 0 | 0 |
-| Chrome end-to-end flows | 15 | 0 | 0 |
+| Frontend Vitest | 15 | 0 | 0 |
+| Chrome end-to-end flows | 22 | 0 | 0 |
 | Express-hosted production bundle smoke test | 1 | 0 | 0 |
 | Opt-in live provider Chrome flows | 2 | 0 | 0 |
-| **Total** | **63** | **0** | **0** |
+| **Total** | **80** | **0** | **0** |
 
-- The production frontend build passed. The standard suite has 61 checks. Two additional live provider tests run with `npm.cmd run test:providers` in `frontend`. Previous dependency audits reported zero known vulnerabilities. This extension adds no dependencies.
-- The live API checks replayed a 54-ply Chess.com game and a 77-ply Lichess game from public links. Chrome browsed both providers, filtered by UTC date and opened a selected replay. The desktop and 360-pixel import workflows exercised validation, PGN upload, FEN, review cancellation, graph navigation, branching, duplicate saves, favourites, search, reopening and deletion. The built-site smoke test verified a real Stockfish review and blunder detection under CSP.
+- The production frontend build passed. The standard suite has 78 checks. Two additional live provider tests run with `npm.cmd run test:providers` in `frontend`. Previous dependency audits reported zero known vulnerabilities. This extension adds no dependencies.
+- Chrome browsed both public providers, filtered by date and opened a selected replay. The desktop and 360-pixel import workflows exercised validation, PGN upload, FEN, review cancellation, graph navigation, branching, duplicate saves, favourites, search, reopening and deletion. The built-site smoke test verified a real Stockfish review and blunder detection under CSP.
 - Restarted the idle local demo API and checked PGN preview on port 3000. In the running Vite demo, opened both public game URLs and finished a 77-ply Stockfish review with both estimated accuracies and no Chrome page errors.
 - Browser checks used independent contexts and multiple tabs. They exercised real games, a spectator, refresh, login, challenges, a dropped initial HTTP request, analysis, engine permissions, PGN export and keyboard navigation.
 - Verified home widths of 320, 390, 1100 and 1440 pixels. Inspected live match screenshots at 390 and 1280 pixels. These checks used Chrome with desktop and simulated mobile viewports.
 - Restarted an isolated persistent development database and read the same probe record after restarting. Database-backed tests use separate temporary replica sets.
-- The single-origin smoke test used the compiled client, real MongoDB, CSP and a WebSocket connection under local test configuration. Public TLS and external database credentials remain untested.
+- The single-origin smoke test used the compiled client, real MongoDB, CSP and a WebSocket connection under local test configuration. The local suite uses a temporary MongoDB replica set and does not access the production database.
 
 ## Bugs found and resolved
 
@@ -66,7 +73,7 @@ The code was formatted for study in `923ef61`. Reconnection and friend availabil
 
 Local development requires no hosted credentials. The first run needs internet access for packages and the MongoDB binary. Keep all real `.env` files private. For production provide `MONGODB_URI`, independent signing keys and the exact HTTPS origin. See the deployment checklist in [README.md](README.md). Neither Redis nor Cloudinary is necessary for the current design.
 
-1. Before public launch, configure TLS, backups, monitoring and application-level abuse controls. Verify cookie behavior through the deployed proxy and run load tests. Only Chrome was exercised locally.
+1. Review TLS, backups, monitoring and application-level abuse controls regularly. Verify cookie behavior through the deployed proxy and run load tests. Only Chrome was exercised locally.
 2. If restart recovery becomes a requirement, persist active state and pending result writes. Current live rooms, invitations, clocks and retries are process-local. The result writer makes three attempts.
 3. For horizontal scaling, coordinate state, reservations, deadlines and presence through shared infrastructure before adding a broadcast adapter.
 4. Consider broader dead-position adjudication and a claim-based tournament rules mode. Current repetition and fifty-move draws are automatic. Timeout material detection does not solve every possible forced dead position.

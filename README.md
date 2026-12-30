@@ -12,7 +12,7 @@ Beyond64 is an original real-time chess application for browsers. Open a private
 - **Play Online** — Registered players can post a rated challenge. The first eligible acceptance starts a game. Challenges last 60 seconds.
 - **Challenge Friend** — Search by username, select an online account and choose a preferred colour. Direct games are unrated.
 - **Analysis** — Import from Chess.com, Lichess, FEN or PGN, step through moves, explore alternatives and see a White-relative evaluation and best-move arrow. Standard play disables in-app analysis. Private assisted games require both players to consent and never change ratings.
-- **Controls** — Drag, click two squares, or focus the board and use arrow keys with Enter or Space. Escape clears selection. The board offers promotions, castling, en passant, last-move and check highlights. Use the speaker icon for optional sounds. Settings persist the board colour and coordinates in this browser.
+- **Controls** — Drag, click two squares, or focus the board and use arrow keys with Enter or Space. Escape clears selection. The board offers promotions, castling, en passant, last-move and check highlights. Use the speaker icon for optional sounds. Settings persist the board colour, coordinates and animation speed in this browser.
 - **Results** — Offer or decline a draw, resign or request a colour-swapped rematch. Signed-in players have profiles, per-speed Elo, statistics, history, PGN downloads and replay. Guests can export or review their finished game while the room is open.
 
 | Speed | Minutes + increment in seconds |
@@ -21,6 +21,18 @@ Beyond64 is an original real-time chess application for browsers. Open a private
 | Blitz | 3+0, 3+2, 5+0, 5+3 |
 | Rapid | 10+0, 15+10, 30+0 |
 | Private custom | 1–180 minutes and 0–60 seconds |
+
+## Follow a live game
+
+**Move history** shows standard algebraic notation (SAN) in White and Black columns. The list follows new moves until you select an earlier position. Players and spectators each have their own view.
+
+- Click a move or use the first, previous, next and latest controls. Left and Right step one half-move at a time. Home and End jump to the start and the latest position. With a board square focused, arrows still move square focus for keyboard play.
+- During replay, the board and captured pieces show the selected position. Both clocks still show the live match. **Your clock keeps running on your turn.** Move entry is disabled until you reach the latest position.
+- Look for the new-move count above the list. Choose **Return to Live** to catch up. Standard games have no engine assistance. In a mutually approved assisted room the engine panel pauses while browsing history.
+
+The icons under each name group the opponent's pieces captured by that player. Select a capture in the list to see the attacker, victim and square. En passant shows both the victim's square and the landing square. The lead beside a player comes from material on the displayed board, counting a pawn as 1, a knight or bishop as 3, a rook as 5 and a queen as 9. A promotion changes that balance immediately. Analysis also shows material and captures for the current line. A standalone FEN has no record of earlier captures.
+
+Choose **Settings → Animation speed** for Off, Fast (110 ms), Normal (200 ms, default) or Slow (360 ms). The browser saves this preference. Device reduced-motion settings take precedence. Single steps slide pieces in either direction. Larger jumps fade the changed pieces into place. A drag follows the pointer and does not slide a second time on confirmation.
 
 ## Import and review a game
 
