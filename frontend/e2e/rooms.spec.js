@@ -43,6 +43,10 @@ test("independent sessions create, join and watch a private room", async ({ brow
   await expect(opponent.getByText("Your move")).toBeVisible()
   await square(opponent, "e7").dragTo(square(opponent, "e5"))
   await expect(host.getByText("e5", { exact: true })).toBeVisible()
+  for (const page of [host, opponent, watcher]) {
+    await expect(square(page, "e4")).toHaveCSS("background-color", "rgb(238, 238, 210)")
+    await expect(square(page, "e5")).toHaveCSS("background-color", "rgb(185, 202, 82)")
+  }
   await host.getByText("Offer draw").click()
   await opponent.getByText("Accept draw").click()
   await expect(watcher.getByRole("dialog")).toContainText("Draw by agreement")

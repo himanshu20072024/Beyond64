@@ -136,21 +136,6 @@
   }
 }
 
-.grade-marker {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 5;
-  display: grid;
-  place-items: center;
-  width: 4.8cqw;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  color: #101c1c;
-  font: 900 2.7cqw system-ui;
-  box-shadow: 0 1px 5px #0006;
-  pointer-events: none;
-}
 .review-person,
 .result-grades {
   display: flex;

@@ -213,7 +213,8 @@ function AnalysisBoard({ id, data, pgn }) {
           onMove={locked ? undefined : move}
           fen={fen}
           flipped={flipped}
-          last={current || line.moves[index - 1]}
+          last={line.moves[index - 1]}
+          grade={current}
         />
         <div className="row justify-between metadata">
           <button className="icon" title="Start" disabled={!index} onClick={() => go(0)}>

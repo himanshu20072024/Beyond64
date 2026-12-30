@@ -7,7 +7,7 @@ import "./board.css"
 const names = { p: "pawn", n: "knight", b: "bishop", r: "rook", k: "king", q: "queen" }
 const files = "abcdefgh"
 
-export default function ChessBoard({ fen, flipped, last, onMove, arrow }) {
+export default function ChessBoard({ fen, flipped, last, grade, onMove, arrow }) {
   const chess = useMemo(() => new Chess(fen), [fen])
   const [selection, select] = useState(null)
   const [focus, setFocus] = useState("e2")
@@ -80,8 +80,14 @@ export default function ChessBoard({ fen, flipped, last, onMove, arrow }) {
   const point = (sq) => ({ x: (indexOf(sq) % 8) + 0.5, y: Math.floor(indexOf(sq) / 8) + 0.5 })
   const a = arrow && point(arrow.slice(0, 2)),
     b = arrow && point(arrow.slice(2, 4))
+  // An occupied target needs the arrowhead closer to the edge of its square.
+  const occupiedTarget = arrow && chess.get(arrow.slice(2, 4))
   return (
-    <div className="board" aria-label="Chessboard">
+    <div
+      className={grade ? "board graded" : "board"}
+      aria-label="Chessboard"
+      style={grade ? { "--grade-color": grade.color } : undefined}
+    >
       {squares.map((piece, i) => {
         const index = flipped ? 63 - i : i
         const square = files[index % 8] + (8 - Math.floor(index / 8))
@@ -95,13 +101,6 @@ export default function ChessBoard({ fen, flipped, last, onMove, arrow }) {
             type="button"
             key={square}
             data-square={square}
-            style={
-              last?.color && [last.from, last.to].includes(square)
-                ? {
-                    background: "color-mix(in srgb," + last.color + " 55%,var(--tile))",
-                  }
-                : undefined
-            }
             aria-label={square + " " + title}
             tabIndex={focus === square ? 0 : -1}
             onFocus={() => setFocus(square)}
@@ -111,7 +110,6 @@ export default function ChessBoard({ fen, flipped, last, onMove, arrow }) {
               "square",
               ((i % 8) + Math.floor(i / 8)) % 2 ? "dark" : "light",
               [last?.from, last?.to].includes(square) && "last",
-              selected === square && "selected",
               hint && (piece ? "capture" : "hint"),
               check && "check",
             ]
@@ -125,9 +123,9 @@ export default function ChessBoard({ fen, flipped, last, onMove, arrow }) {
               if (!drag.current?.suppress) choose(square)
             }}
           >
-            {last?.icon && last.to === square && (
-              <span className="grade-marker" style={{ background: last.color }} title={last.label}>
-                {last.icon}
+            {grade && last?.to === square && (
+              <span className="grade-marker" title={grade.label}>
+                {grade.icon}
               </span>
             )}
             {i % 8 === 0 && <small className="rank">{square[1]}</small>}
@@ -142,11 +140,14 @@ export default function ChessBoard({ fen, flipped, last, onMove, arrow }) {
             transform={`translate(${b.x} ${b.y}) rotate(${(Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI})`}
           >
             <path
-              d={`M-${Math.hypot(b.x - a.x, b.y - a.y)} 0H-.32`}
+              d={`M-${Math.hypot(b.x - a.x, b.y - a.y)} 0H-.49`}
               stroke="currentColor"
               strokeWidth=".15"
             />
-            <path d="M.15 0L-.38 -.32V.32Z" fill="currentColor" />
+            <path
+              d={occupiedTarget ? "M-.2 0L-.55 -.29V.29Z" : "M.08 0L-.49 -.32V.32Z"}
+              fill="currentColor"
+            />
           </g>
         </svg>
       )}

@@ -9,8 +9,10 @@
   box-shadow: 0 12px 32px #0003;
   container-type: inline-size;
 }
-.square {
+.board .square {
   position: relative;
+  background: var(--tile);
+  transition: none;
   display: grid;
   place-items: center;
   border: 0;
@@ -21,16 +23,14 @@
   touch-action: none;
 }
 .square.light {
-  --tile: #e3e3cb;
-  --ink: #4c7c6c;
+  --tile: #eeeed2;
+  --last-tile: #f5e77c;
+  --ink: #45622f;
 }
 .square.dark {
-  --tile: #548574;
-  --ink: #dce9d3;
-}
-.square,
-.square:hover {
-  background: var(--tile);
+  --tile: #769656;
+  --last-tile: #b9ca52;
+  --ink: #fffde5;
 }
 .square:nth-child(1) {
   border-top-left-radius: 9px;
@@ -45,6 +45,8 @@
   border-bottom-right-radius: 9px;
 }
 .square svg {
+  /* Keep the engine arrow and legal-move rings behind the pieces. */
+  z-index: 1;
   width: 89%;
   height: 89%;
   position: absolute;
@@ -67,6 +69,10 @@
   bottom: 5%;
   right: 6%;
 }
+:is([data-board="ocean"], [data-board="walnut"]) .square.light {
+  --tile: #e3e3cb;
+  --ink: #4c7c6c;
+}
 [data-board="ocean"] .square.dark {
   --tile: #527796;
 }
@@ -76,31 +82,53 @@
 [data-coordinates="off"] .square small {
   display: none;
 }
-.square.last {
-  background: color-mix(in srgb, var(--tile) 50%, #f4ea69);
+/* Board states override generic button hover/pressed styles. Check takes priority. */
+.board .square.last {
+  background: var(--last-tile);
 }
-.square.selected {
-  background: #a6cd50;
+.board .square[aria-pressed="true"] {
+  background: #eac54f;
 }
-.square.check {
-  background: radial-gradient(#ff5247, #db4939 20%, var(--tile) 80%);
+.board .square.check {
+  background: #e57373;
 }
-.square.hint:after,
-.square.capture:after {
+.board .square:is(.last, [aria-pressed="true"], .check) {
+  --ink: #34391e;
+}
+.square.hint::after,
+.square.capture::after {
   content: "";
   position: absolute;
-  width: 30%;
+  width: 25%;
   aspect-ratio: 1;
-  background: #152e2966;
-  border-radius: 100%;
+  border-radius: 50%;
+  pointer-events: none;
 }
-.square.capture:after {
-  background: none;
-  width: 93%;
-  border: 0.9cqw solid #152e2966;
+.square.hint::after {
+  background: #172b1a40;
 }
-.square[aria-pressed="true"] {
-  background: #a6cd50;
+.square.capture::after {
+  width: 92%;
+  border: 0.65cqw solid #172b1a52;
+}
+.board.graded .square.last {
+  box-shadow: inset 0 0 0 0.6cqw var(--grade-color);
+}
+.grade-marker {
+  position: absolute;
+  top: -4%;
+  right: -4%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: max(14px, 4cqw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--grade-color);
+  color: #101c1c;
+  font: 900 max(9px, 2.3cqw) / 1 system-ui;
+  box-shadow: 0 0 0 1px #263137, 0 1px 4px #0004;
+  pointer-events: none;
 }
 .square:focus-visible {
   outline-offset: -4px;
@@ -111,7 +139,7 @@
   inset: 0;
   pointer-events: none;
   width: 100%;
-  color: #ed9226;
+  color: #dc7611;
   opacity: 0.9;
 }
 .match {
