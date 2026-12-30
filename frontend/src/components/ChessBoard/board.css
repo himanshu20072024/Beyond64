@@ -127,7 +127,9 @@
   background: var(--grade-color);
   color: #101c1c;
   font: 900 max(9px, 2.3cqw) / 1 system-ui;
-  box-shadow: 0 0 0 1px #263137, 0 1px 4px #0004;
+  box-shadow:
+    0 0 0 1px #263137,
+    0 1px 4px #0004;
   pointer-events: none;
 }
 .square:focus-visible {
@@ -155,17 +157,6 @@
 }
 .match .panel {
   padding: 23px;
-}
-.player {
-  padding: 10px 0;
-}
-.captures {
-  display: flex;
-  padding-right: 8px;
-}
-.captures svg {
-  width: 20px;
-  margin-right: -8px;
 }
 .moves {
   display: grid;
@@ -202,5 +193,79 @@
   }
   .match .panel {
     width: 100%;
+  }
+}
+
+/* The actual position is already rendered. Transforms only interpolate its appearance. */
+.square.travelling > svg,
+.moving-pawn {
+  z-index: 2;
+  animation: piece-slide var(--piece-time) cubic-bezier(0.22, 0.65, 0.3, 1);
+}
+@keyframes piece-slide {
+  from {
+    transform: var(--travel);
+  }
+  to {
+    transform: translate(0, 0);
+  }
+}
+.square.appearing > svg {
+  animation: piece-in var(--piece-time) ease-out;
+}
+@keyframes piece-in {
+  from {
+    opacity: 0;
+  }
+}
+.piece-ghost,
+.moving-pawn {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+.piece-ghost {
+  animation: piece-out var(--piece-time) ease-out both;
+}
+@keyframes piece-out {
+  from {
+    opacity: 0.85;
+  }
+  75%,
+  to {
+    opacity: 0;
+  }
+}
+.square.promoting > svg {
+  animation: promotion-in var(--piece-time) ease-out;
+}
+@keyframes promotion-in {
+  0%,
+  70% {
+    opacity: 0;
+  }
+}
+.moving-pawn {
+  animation-name: piece-slide, promotion-out;
+  animation-fill-mode: both;
+}
+@keyframes promotion-out {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.square > svg[style] {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .piece-ghost,
+  .moving-pawn {
+    display: none;
   }
 }

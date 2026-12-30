@@ -2,16 +2,17 @@ import EvaluationBar from "../components/EvaluationBar"
 import { saveFile } from "./History"
 import { Link, useNavigate } from "react-router-dom"
 import { category } from "../utils/time"
-import { fromPGN } from "../utils/replay"
+import { material } from "../utils/material"
+import { fromPGN, position, replaySnapshot } from "../utils/replay"
 import { startReview, grades, summarize } from "../utils/review"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import useMoveSound from "../hooks/useMoveSound"
 import { Volume2, VolumeX, ArrowUpDown } from "lucide-react"
 import ChessClock from "../components/ChessClock"
 import ChessBoard from "../components/ChessBoard"
 import PlayerCard from "../components/PlayerCard"
-import MoveHistory from "../components/MoveHistory"
+import LiveHistory from "../components/MoveHistory/LiveHistory"
 import { RoomHeader } from "../components/Room"
 import { Modal, toast } from "../components/Common"
 import { send } from "../services/socket"
@@ -24,17 +25,38 @@ export default function Game({ room }) {
   const [sound, toggleSound] = useMoveSound(moves.length)
   const [flipped, flip] = useState(me === "b")
   const [arrow, suggest] = useState(null)
-  const assisted = room.mode === "assisted" && me && !result
+  const ready = useSelector((state) => state.ready)
+  const previous = useRef()
+  const line = useMemo(() => replaySnapshot(moves, previous.current), [moves])
+  useLayoutEffect(() => {
+    previous.current = line
+  }, [line])
+  // Only this viewer's cursor can be behind. Game, turn and clocks stay live.
+  const [cursor, setCursor] = useState(null)
+  const index = cursor?.index ?? moves.length
+  const following = cursor === null
+  const fen = following ? game.fen : position(line, index)
+  const totals = useMemo(() => material(fen, line.moves, index), [fen, line, index])
+  const canPlay = ready && following && !result && me === turn
+  const assisted = room.mode === "assisted" && me && !result && following
+  function go(next) {
+    if (next < moves.length) suggest(null)
+    setCursor((old) =>
+      next >= moves.length ? null : { index: next, seen: old?.seen ?? moves.length }
+    )
+  }
   const [dismissed, dismiss] = useState(false)
   async function act(action, move) {
+    if (action === "move" && !canPlay) return false
     try {
       await send("game:act", { id, version, action, move })
     } catch (error) {
       toast(error.message)
+      return false
     }
   }
   const card = (side) => (
-    <PlayerCard side={side} room={room} me={me}>
+    <PlayerCard material={totals} side={side} room={room} me={me}>
       <ChessClock room={room} side={side} />
     </PlayerCard>
   )
@@ -63,15 +85,15 @@ export default function Game({ room }) {
     </button>
   )
   return (
-    <section className="match">
-      <div>
+    <section className="match live-match">
+      <div className="game-board">
         {card(flipped ? "w" : "b")}
         <ChessBoard
           arrow={assisted && arrow}
-          fen={game.fen}
+          fen={fen}
           flipped={flipped}
-          last={moves.at(-1)}
-          onMove={!result && me === turn ? (move) => act("move", move) : null}
+          last={line.moves[index - 1]}
+          onMove={canPlay ? (move) => act("move", move) : null}
         />
         {card(flipped ? "b" : "w")}
       </div>
@@ -83,8 +105,11 @@ export default function Game({ room }) {
           {room.rated ? "Rated" : "Unrated"}
           {!me && " · Spectating"}
         </p>
-        <div className="row justify-between">
-          <h3>{status}</h3>
+        <div className="live-turn">
+          <div>
+            <h3>{status}</h3>
+            {!following && <span className="viewing-history">Viewing history</span>}
+          </div>
           <button
             className="icon ml-auto"
             onClick={toggleSound}
@@ -97,7 +122,14 @@ export default function Game({ room }) {
           </button>
         </div>
         {assisted && <EvaluationBar fen={game.fen} suggest={suggest} />}
-        <MoveHistory moves={moves} />
+        <LiveHistory
+          moves={line.moves}
+          index={index}
+          go={go}
+          browsing={!following}
+          arrivals={cursor ? moves.length - cursor.seen : 0}
+          finished={!!result}
+        />
         {me && !result && (
           <>
             {draw && draw !== me && (

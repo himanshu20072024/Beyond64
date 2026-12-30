@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from "react"
+import { Captures } from "../components/PlayerCard"
+import { captureText, material, sideName } from "../utils/material"
+import useMoveNavigation from "../hooks/useMoveNavigation"
+import { useMemo, useState } from "react"
 import { cached, summarize } from "../utils/review"
 import { useSelector } from "react-redux"
 import ImportGames from "../components/ImportGames"
@@ -138,27 +141,8 @@ function AnalysisBoard({ id, data, pgn }) {
     [variation, original, review]
   )
   const current = stats?.moves[index - 1]
-  useEffect(() => {
-    if (tab) return
-    function navigate(e) {
-      if (
-        e.defaultPrevented ||
-        e.ctrlKey ||
-        e.altKey ||
-        e.metaKey ||
-        e.target.closest("input,textarea,select,[contenteditable]")
-      )
-        return
-      const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: line.moves.length }[
-        e.key
-      ]
-      if (next == null) return
-      e.preventDefault()
-      go(Math.max(0, Math.min(line.moves.length, next)))
-    }
-    window.addEventListener("keydown", navigate)
-    return () => window.removeEventListener("keydown", navigate)
-  }, [tab, index, line])
+  const totals = useMemo(() => material(fen, line.moves, index), [fen, line, index])
+  useMoveNavigation(index, line.moves.length, go, !tab)
   if (tab)
     return (
       <ImportGames
@@ -325,6 +309,15 @@ function AnalysisBoard({ id, data, pgn }) {
             busy={busy}
           />
         )}
+        <div className="material-summary">
+          {["w", "b"].map((side) => (
+            <div className="material-row" key={side}>
+              <b>{sideName(side)}</b>
+              <Captures side={side} material={totals} />
+            </div>
+          ))}
+          <small aria-live="polite">{captureText(line.moves[index - 1])}</small>
+        </div>
         <MoveHistory
           initial={line.initial}
           moves={stats?.moves || line.moves}

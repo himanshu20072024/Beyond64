@@ -1,0 +1,112 @@
+.player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 3px;
+  min-height: 66px;
+}
+.player-info {
+  min-width: 0;
+  flex: 1;
+}
+.player-name,
+.captures,
+.captured-group,
+.material-row {
+  display: flex;
+  align-items: center;
+}
+.player-name {
+  gap: 7px;
+  height: 23px;
+}
+.player-name b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.player-name .lucide {
+  width: 15px;
+  color: #f6cc72;
+}
+.side-stone {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: #fff6dd;
+  border: 1px solid #cdd9d6;
+  border-radius: 3px;
+}
+[data-side="b"] .side-stone {
+  background: #293540;
+}
+.player time {
+  text-align: center;
+  min-width: 5.7em;
+  font-size: clamp(16px, 2vw, 21px);
+  padding: 7px 9px;
+}
+.captures {
+  height: 25px;
+  gap: 3px;
+  min-width: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.captured-group {
+  background: #bdcfcf;
+  color: #152630;
+  border-radius: 5px;
+  height: 20px;
+  min-width: 0;
+  padding: 0 2px;
+}
+.captured-group svg {
+  width: 19px;
+  min-width: 0;
+  height: 19px;
+}
+.captures strong {
+  color: var(--accent);
+  margin-left: 4px;
+  font-size: 14px;
+}
+.material-row {
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.material-row > b {
+  width: 40px;
+}
+.material-summary {
+  background: #22303b;
+  padding: 8px 12px;
+  border-radius: 12px;
+}
+.material-summary small {
+  display: block;
+  min-height: 2.8em;
+  line-height: 1.4;
+}
+@media (max-width: 480px) {
+  .player {
+    padding-inline: 0;
+    gap: 4px;
+  }
+  .player time {
+    min-width: 4.7em;
+    padding: 7px 4px;
+  }
+  .captured-group {
+    padding: 0 1px;
+    font-size: 10px;
+  }
+  .captured-group svg {
+    width: 16px;
+  }
+  .captures {
+    gap: 2px;
+  }
+}

@@ -1,7 +1,9 @@
 import { Chess } from "chess.js"
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import Piece from "../../assets/Piece"
 import { Modal } from "../Common"
+import useBoardMotion from "./useBoardMotion"
+import { offset } from "./motion"
 import "./board.css"
 
 const names = { p: "pawn", n: "knight", b: "bishop", r: "rook", k: "king", q: "queen" }
@@ -13,10 +15,17 @@ export default function ChessBoard({ fen, flipped, last, grade, onMove, arrow })
   const [focus, setFocus] = useState("e2")
   const [promotion, promote] = useState(null)
   const drag = useRef(null)
-  const selected = selection?.fen === fen ? selection.square : null
+  useEffect(() => {
+    if (!onMove) {
+      select(null)
+      promote(null)
+    }
+  }, [!!onMove])
+  const selected = onMove && selection?.fen === fen ? selection.square : null
   const moves = selected ? chess.moves({ square: selected, verbose: true }) : []
   const squares = chess.board().flat()
   if (flipped) squares.reverse()
+  const { effects, dropped, duration } = useBoardMotion({ fen, flipped, last, squares })
   const indexOf = (sq) => {
     const i = files.indexOf(sq[0]) + (8 - Number(sq[1])) * 8
     return flipped ? 63 - i : i
@@ -39,12 +48,27 @@ export default function ChessBoard({ fen, flipped, last, grade, onMove, arrow })
     }
     if (selected) complete(selected, square)
   }
-  function complete(from, to) {
+  async function submit(move, icon) {
+    // A drag already travelled with the pointer. Hold the drop while awaiting
+    // the authoritative position, then animate only secondary effects.
+    if (icon) {
+      dropped.current = { ...move, fen }
+      icon.style.transform = offset(move.to, move.from, flipped)
+      icon.style.zIndex = 4
+    }
+    try {
+      const accepted = await onMove(move)
+      if (accepted === false) dropped.current = null
+    } finally {
+      icon?.removeAttribute("style")
+    }
+  }
+  function complete(from, to, icon) {
     select(null)
     const move = chess.moves({ square: from, verbose: true }).find((m) => m.to === to)
     if (!move || !onMove) return
-    if (move.promotion) promote({ from, to, fen })
-    else onMove({ from, to })
+    if (move.promotion) promote({ from, to, fen, icon })
+    else submit({ from, to }, icon)
   }
   function down(event, square, piece) {
     if (!onMove || event.button !== 0 || piece?.color !== chess.turn()) return
@@ -53,13 +77,14 @@ export default function ChessBoard({ fen, flipped, last, grade, onMove, arrow })
   }
   function motion(event) {
     const origin = drag.current
-    if (!origin || origin.fen !== fen) return
+    if (!onMove || !origin || origin.fen !== fen) return
     const dx = event.clientX - origin.x,
       dy = event.clientY - origin.y
     if (Math.hypot(dx, dy) < 5 && !origin.active) return
     if (!origin.active) select({ square: origin.square, fen })
     origin.active = true
-    const icon = event.currentTarget.querySelector("svg")
+    const icon = event.currentTarget.querySelector(":scope > svg")
+    if (!icon) return
     icon.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`
     icon.style.zIndex = 4
   }
@@ -67,9 +92,11 @@ export default function ChessBoard({ fen, flipped, last, grade, onMove, arrow })
     const origin = drag.current
     drag.current = null
     if (!origin?.active) return
-    event.currentTarget.querySelector("svg")?.removeAttribute("style")
+    const icon = event.currentTarget.querySelector(":scope > svg")
+    icon?.removeAttribute("style")
     const target = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-square]")
-    if (!cancel && origin.fen === fen && target) complete(origin.square, target.dataset.square)
+    if (!cancel && origin.fen === fen && target)
+      complete(origin.square, target.dataset.square, icon)
     else select(null)
     // Browsers dispatch click after a captured pointer is released.
     drag.current = { suppress: true }
@@ -86,11 +113,12 @@ export default function ChessBoard({ fen, flipped, last, grade, onMove, arrow })
     <div
       className={grade ? "board graded" : "board"}
       aria-label="Chessboard"
-      style={grade ? { "--grade-color": grade.color } : undefined}
+      style={{ "--grade-color": grade?.color, "--piece-time": duration + "ms" }}
     >
       {squares.map((piece, i) => {
         const index = flipped ? 63 - i : i
         const square = files[index % 8] + (8 - Math.floor(index / 8))
+        const effect = effects[square]
         const check = piece?.type === "k" && piece.color === chess.turn() && chess.isCheck()
         const hint = moves.some((m) => m.to === square)
         const title = piece
@@ -101,6 +129,7 @@ export default function ChessBoard({ fen, flipped, last, grade, onMove, arrow })
             type="button"
             key={square}
             data-square={square}
+            style={effect?.travel ? { "--travel": effect.travel } : undefined}
             aria-label={square + " " + title}
             tabIndex={focus === square ? 0 : -1}
             onFocus={() => setFocus(square)}
@@ -112,6 +141,9 @@ export default function ChessBoard({ fen, flipped, last, grade, onMove, arrow })
               [last?.from, last?.to].includes(square) && "last",
               hint && (piece ? "capture" : "hint"),
               check && "check",
+              effect?.travel && !effect.promote && "travelling",
+              effect?.promote && "promoting",
+              effect?.appear && "appearing",
             ]
               .filter(Boolean)
               .join(" ")}
@@ -119,7 +151,8 @@ export default function ChessBoard({ fen, flipped, last, grade, onMove, arrow })
             onPointerMove={motion}
             onPointerUp={(e) => up(e)}
             onPointerCancel={(e) => up(e, true)}
-            onClick={() => {
+            onClick={(event) => {
+              if (event.detail) event.currentTarget.blur()
               if (!drag.current?.suppress) choose(square)
             }}
           >
@@ -130,7 +163,17 @@ export default function ChessBoard({ fen, flipped, last, grade, onMove, arrow })
             )}
             {i % 8 === 0 && <small className="rank">{square[1]}</small>}
             {i >= 56 && <small className="file">{square[0]}</small>}
-            {piece && <Piece {...piece} />}
+            {piece && <Piece key={fen + flipped} {...piece} />}
+            {effect?.ghost && (
+              <span key={"ghost" + fen} className="piece-ghost" aria-hidden="true">
+                <Piece {...effect.ghost} />
+              </span>
+            )}
+            {effect?.promote && (
+              <span key={"pawn" + fen} className="moving-pawn" aria-hidden="true">
+                <Piece type="p" color={effect.promote} />
+              </span>
+            )}
           </button>
         )
       })}
@@ -158,7 +201,10 @@ export default function ChessBoard({ fen, flipped, last, grade, onMove, arrow })
               <button
                 key={type}
                 onClick={() => {
-                  onMove({ from: promotion.from, to: promotion.to, promotion: type })
+                  submit(
+                    { from: promotion.from, to: promotion.to, promotion: type },
+                    promotion.icon
+                  )
                   promote(null)
                 }}
               >

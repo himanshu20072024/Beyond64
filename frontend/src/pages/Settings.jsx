@@ -1,6 +1,8 @@
 import { useState } from "react"
+import { animationSpeed, speeds } from "../components/ChessBoard/motion"
 
 export default function Settings() {
+  const [speed, setSpeed] = useState(animationSpeed)
   const [theme, setTheme] = useState(localStorage.getItem("board") || "pine")
   const [coordinates, setCoordinates] = useState(localStorage.getItem("coordinates") !== "off")
   return (
@@ -22,6 +24,21 @@ export default function Settings() {
           <option value="walnut">Walnut</option>
         </select>
       </label>
+      <label>
+        Animation speed
+        <select
+          value={speed}
+          onChange={(event) => {
+            setSpeed(event.target.value)
+            localStorage.setItem("piece-speed", event.target.value)
+          }}
+        >
+          {Object.keys(speeds).map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </select>
+      </label>
+      <small>Reduced motion on your device turns off piece animations.</small>
       <label className="row">
         <input
           type="checkbox"

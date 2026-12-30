@@ -24,6 +24,11 @@ for (const direct of [false, true])
     await second.getByRole("button", { name: "Accept", exact: true }).click()
     await expect(first.getByText(direct ? "Friendly game" : "Rated game")).toBeVisible()
     await expect(second.getByText(direct ? "Friendly game" : "Rated game")).toBeVisible()
+    for (const player of [first, second]) {
+      await expect(player.getByRole("region", { name: "Move history" })).toBeVisible()
+      await expect(player.getByTitle("First position")).toBeDisabled()
+      await expect(player.getByText("Stockfish 19")).toHaveCount(0)
+    }
     if (direct) await expect(second.getByText("Your move")).toBeVisible()
     first.once("dialog", (dialog) => dialog.accept())
     await first.getByText("Resign").click()

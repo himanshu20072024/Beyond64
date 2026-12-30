@@ -1,14 +1,16 @@
-import { useEffect, useRef, Fragment } from "react"
+import { captureText } from "../../utils/material"
+import { useLayoutEffect, useRef, Fragment } from "react"
 
 export default function MoveHistory({ moves, go, index, initial }) {
   const ref = useRef(null)
+  const latest = index === moves.length
   const fields = initial?.split(" ")
   const first = Number(fields?.[5] || 1)
   const offset = fields?.[1] === "b" ? 1 : 0
-  useEffect(() => {
+  useLayoutEffect(() => {
     const list = ref.current
     if (!list) return
-    if (!go) list.scrollTop = list.scrollHeight
+    if (latest) list.scrollTop = list.scrollHeight
     else {
       const button = list.querySelector('[aria-pressed="true"]')
       list.scrollTop = button
@@ -18,8 +20,8 @@ export default function MoveHistory({ moves, go, index, initial }) {
           list.clientHeight / 2
         : 0
     }
-  }, [moves.length, index, go])
-  if (!moves.length) return <p>Moves will appear here.</p>
+  }, [index, latest])
+  if (!moves.length) return <p className="empty-moves">Moves will appear here.</p>
   return (
     <div ref={ref} className="moves">
       {offset === 1 && (
@@ -32,7 +34,12 @@ export default function MoveHistory({ moves, go, index, initial }) {
         <Fragment key={i}>
           {(i + offset) % 2 === 0 && <small>{(i + offset) / 2 + first}.</small>}
           {go ? (
-            <button aria-pressed={index === i + 1} onClick={() => go(i + 1)}>
+            <button
+              title={captureText(moves[i]) || undefined}
+              aria-description={captureText(moves[i]) || undefined}
+              aria-pressed={index === i + 1}
+              onClick={() => go(i + 1)}
+            >
               {san}{" "}
               {icon && (
                 <b aria-hidden="true" title={label} style={{ color }}>
