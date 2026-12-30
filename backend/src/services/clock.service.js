@@ -3,18 +3,22 @@ export function newClock(control, now = performance.now()) {
   return { w: base, b: base, increment: control.increment * 1000, active: "w", since: now }
 }
 
-export function remaining(clock, now = performance.now()) {
+export function remaining(clock, now = performance.now(), minimum = 0) {
   const { w, b, active, since } = clock
   const left = { w, b }
-  if (active) left[active] = Math.max(0, left[active] - Math.max(0, now - since))
+  if (active) left[active] = Math.max(0, left[active] - Math.max(minimum, now - since))
   return left
 }
 
-export function switchClock(clock, now) {
+export function switchClock(clock, now, premove = false) {
   const { active } = clock
-  clock[active] = remaining(clock, now)[active] + clock.increment
+  // Elapsed time already includes network and processing latency.
+  clock[active] = remaining(clock, now, premove ? 100 : 0)[active]
+  if (!clock[active]) return false
+  clock[active] += clock.increment
   clock.active = active === "w" ? "b" : "w"
   clock.since = now
+  return true
 }
 
 export function stopClock(clock) {

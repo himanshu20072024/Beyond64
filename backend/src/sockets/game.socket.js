@@ -10,6 +10,7 @@ const input = z.union([
   z.strictObject({
     ...revision,
     action: z.literal("move"),
+    premove: z.boolean().optional(),
     move: z.strictObject({
       from: square,
       to: square,

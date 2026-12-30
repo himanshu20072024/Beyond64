@@ -73,3 +73,31 @@ test("server retains repetition history after a browser reconnect", async () => 
   }
   expect(room.game.result.reason).toBe("Threefold repetition")
 })
+
+test("premove requests use the same seat, turn, legality and revision checks exactly once", async () => {
+  const guest = await site.guest()
+  await join(guest, room.id, "watch123")
+  const input = {
+    action: "move",
+    id: room.game.id,
+    version: 1,
+    move: { from: "e7", to: "e5" },
+    premove: true,
+  }
+  const request = (player, extra) => send(player, "game:act", { ...input, ...extra })
+  expect((await request(black, { version: 0 })).ok).toBe(false)
+  await move(white, "f2", "f3")
+  expect((await request(guest)).ok).toBe(false)
+  expect((await request(black, { premove: 0 })).ok).toBe(false)
+  expect((await request(black, { move: { from: "e7", to: "e4" } })).ok).toBe(false)
+  const replies = await Promise.all([request(black), request(black)])
+  expect(replies.filter((r) => r.ok)).toHaveLength(1)
+  expect(room.game.moves).toHaveLength(2)
+  expect(room.game.moves[1]).not.toHaveProperty("premove")
+  await move(white, "g2", "g4")
+  expect((await request(black, { version: 3, move: { from: "d8", to: "h4" } })).ok).toBe(true)
+  expect(room.game.result).toMatchObject({ winner: "b", reason: "Checkmate" })
+  expect(
+    (await request(white, { version: room.game.version, move: { from: "a2", to: "a3" } })).ok
+  ).toBe(false)
+})

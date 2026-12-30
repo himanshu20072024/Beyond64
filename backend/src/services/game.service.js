@@ -62,7 +62,7 @@ export function expire(room, now = performance.now()) {
   return true
 }
 
-export function play(room, side, input, now) {
+export function play(room, side, input, now, premove = false) {
   const game = room.game
   const { chess } = game
   ensure(chess.turn() === side, 409, "Wait for your turn.")
@@ -73,7 +73,13 @@ export function play(room, side, input, now) {
     throw new ApiError(400, "Illegal move.")
   }
   const { from, to, san, captured, promotion, color } = move
-  switchClock(game.clock, now)
+  if (!switchClock(game.clock, now, premove)) {
+    // A legal premove can still flag. Restore the pre-move position for
+    // mating-material adjudication and leave both history and PGN untouched.
+    chess.undo()
+    expire(room, now)
+    return
+  }
   game.moves.push({ from, to, san, captured, promotion, color })
   if (game.draw && game.draw !== side) game.draw = null
   if (chess.isCheckmate()) finish(room, side, "Checkmate")
@@ -104,7 +110,7 @@ export function act(room, side, input) {
     game.rematch = side
   } else {
     ensure(!game.result, 409, "Game already over.")
-    if (action === "move") play(room, side, input.move, now)
+    if (action === "move") play(room, side, input.move, now, input.premove)
     else if (action === "resign") finish(room, side === "w" ? "b" : "w", "Resignation")
     else if (action === "offer") {
       ensure(!game.draw, 409, "A draw is already pending.")
