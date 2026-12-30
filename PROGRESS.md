@@ -43,18 +43,24 @@ The import backend shipped in `503ba1c` and the board, library, review and addit
 
 The code was formatted for study in `923ef61`. Reconnection and friend availability were improved in `cc99b98`.
 
+## Render deployment and verification
+
+- Render uses the service port and public HTTPS origin. The production client connects to its own origin for API requests and Socket.IO. The server serves deep links and Stockfish assets from the build. Missing API and asset paths return errors.
+- A production-only backend install passed a local check with simulated Render settings. It verified the health revision, trusted proxy configuration, WebSocket policy, origin checks and secure guest cookies without using Atlas.
+- Follow [AGENTS.md](AGENTS.md) for the release workflow. Check the deployed revision against GitHub after each push.
+
 ## Latest full local verification
 
 | Check | Passed | Failed | Skipped |
 | --- | ---: | ---: | ---: |
-| Backend Vitest, Supertest, Socket.IO and MongoDB | 40 | 0 | 0 |
-| Frontend Vitest | 15 | 0 | 0 |
-| Chrome end-to-end flows | 22 | 0 | 0 |
-| Express-hosted production bundle smoke test | 1 | 0 | 0 |
+| Backend Vitest, Supertest, Socket.IO and MongoDB | 57 | 0 | 0 |
+| Frontend Vitest | 31 | 0 | 0 |
+| Chrome end-to-end flows | 30 | 0 | 0 |
+| Express-hosted production bundle smoke tests | 3 | 0 | 0 |
 | Opt-in live provider Chrome flows | 2 | 0 | 0 |
-| **Total** | **80** | **0** | **0** |
+| **Total** | **123** | **0** | **0** |
 
-- The production frontend build passed. The standard suite has 78 checks. Two additional live provider tests run with `npm.cmd run test:providers` in `frontend`. Previous dependency audits reported zero known vulnerabilities. This extension adds no dependencies.
+- The production frontend build passed. The standard suite has 121 checks. Two additional live provider tests run with `npm.cmd run test:providers` in `frontend`. Previous dependency audits reported zero known vulnerabilities. This extension adds no dependencies.
 - Chrome browsed both public providers, filtered by date and opened a selected replay. The desktop and 360-pixel import workflows exercised validation, PGN upload, FEN, review cancellation, graph navigation, branching, duplicate saves, favourites, search, reopening and deletion. The built-site smoke test verified a real Stockfish review and blunder detection under CSP.
 - Restarted the idle local demo API and checked PGN preview on port 3000. In the running Vite demo, opened both public game URLs and finished a 77-ply Stockfish review with both estimated accuracies and no Chrome page errors.
 - Browser checks used independent contexts and multiple tabs. They exercised real games, a spectator, refresh, login, challenges, a dropped initial HTTP request, analysis, engine permissions, PGN export and keyboard navigation.
