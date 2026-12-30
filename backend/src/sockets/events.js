@@ -8,16 +8,16 @@ import { parse } from "../middlewares/validation.middleware.js"
 
 export const empty = z.strictObject({})
 
+// Socket.IO upgrades bypass Express, so apply the same proxy boundary here.
+export function clientAddress({ address, headers }) {
+  const loopback = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(address)
+  if (!config.RENDER && !(config.TRUST_LOCAL_PROXY && loopback)) return address
+  const forwarded = headers["x-forwarded-for"]?.split(",").at(-1).trim()
+  return forwarded && isIP(forwarded) ? forwarded : address
+}
+
 export function register(socket, store) {
-  let address = socket.handshake.address
-  const forwarded = socket.handshake.headers["x-forwarded-for"]
-  if (
-    config.TRUST_LOCAL_PROXY &&
-    ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(address) &&
-    isIP(forwarded)
-  ) {
-    address = forwarded
-  }
+  const address = clientAddress(socket.handshake)
   return (event, schema, handle, limit = 120) => {
     socket.on(event, async (payload, ack) => {
       if (typeof ack !== "function") return

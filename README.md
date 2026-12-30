@@ -67,7 +67,7 @@ The browser sends submissions to this backend for validation. Public lookups req
 
 ## Run locally in PowerShell
 
-Use Node.js 24 and npm. Start in the repository root. The first database preparation downloads a MongoDB binary into the user cache. On Windows the archive can be close to 900 MB. Allow time and disk space for this step.
+Use Node.js 24.20.0 as pinned in [`.node-version`](.node-version) and npm. Start in the repository root. The first database preparation downloads a MongoDB binary into the user cache. On Windows the archive can be close to 900 MB. Allow time and disk space for this step.
 
 **Terminal one** runs the HTTP and WebSocket server.
 
@@ -97,17 +97,17 @@ The setup script generates two independent signing keys locally and refuses to r
 
 | Backend setting | Purpose |
 | --- | --- |
-| `HOST`, `PORT` | Default to `127.0.0.1` and `3000` |
+| `HOST`, `PORT` | Local development defaults to `127.0.0.1:3000`. Production defaults to `0.0.0.0`. Render binds to `0.0.0.0` on its assigned port |
 | `NODE_ENV` | `development`, `test` or `production`. Production requires HTTPS and an external database |
 | `MONGODB_URI` | Blank in local development starts a single MongoDB replica on loopback port 27164 using `backend/.local-data`. An external URI must select a database on a replica set or sharded cluster |
-| `CORS_ORIGIN` | Exact UI origin without trailing slash. Defaults to `http://localhost:5173` |
+| `CORS_ORIGIN` | Exact UI origin. Defaults to `http://localhost:5173` in development. On Render, the service URL is the fallback. Set the public HTTPS origin explicitly for a custom domain |
 | `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET` | Different random strings with at least 32 characters each |
 | `ACCESS_TOKEN_EXPIRY`, `REFRESH_TOKEN_EXPIRY` | JWT lifetimes. Defaults are `15m` and `7d` |
 | `INITIAL_RATING`, `K_FACTOR` | Defaults of 1200 and 32 apply across the three separate rating pools |
-| `SERVE_FRONTEND` | Set to `true` to serve the built app from `frontend/dist` |
+| `SERVE_FRONTEND` | Serve the built app from `frontend/dist`. Enabled on Render, on by default in production and off by default in development |
 | `TRUST_LOCAL_PROXY` | Enable only behind a trusted loopback proxy that replaces the forwarded IP header |
 
-Frontend configuration is optional. In development, `VITE_API_URL` defaults to `http://localhost:3000/api/v1` and `VITE_SOCKET_URL` to `http://localhost:3000`. Leave both empty for the same-origin production build. For separate hosting, set the public API base including `/api/v1` and the public socket origin before building. Keep both sites under the same HTTPS site for cookie delivery. Every Vite variable is visible to visitors.
+Frontend configuration is optional. In development, `VITE_API_URL` defaults to `http://localhost:3000/api/v1` and `VITE_SOCKET_URL` to `http://localhost:3000`. Production builds ignore both overrides and use `/api/v1` and `/socket.io/` on the page origin. If you host static files separately, proxy both paths through the UI origin with WebSocket upgrades enabled. Every Vite variable is visible to visitors.
 
 ## Architecture
 
@@ -210,15 +210,19 @@ npm.cmd run e2e
 npm.cmd run smoke
 ```
 
-Vitest covers rules, clocks, Elo, replay and database transactions. Supertest and real Socket.IO clients cover identities, permissions, contention and lifecycle. Playwright starts servers on ports 3115 and 4175. The final smoke test uses the same-origin build on port 3122. Run it after building with empty Vite URL overrides.
+Vitest covers rules, clocks, Elo, replay and database transactions. Supertest and real Socket.IO clients cover identities, permissions, contention and lifecycle. Playwright starts servers on ports 3115 and 4175. The smoke suite serves the production build on port 3122 and checks the built client, API and socket origins, deep links, health probes and Stockfish asset delivery.
 
 The default suite uses synthetic provider responses for provider logic. To test both live public APIs, run `npm.cmd run test:providers` in `frontend` separately. This opt-in Chrome suite browses public games, filters by date and opens a replay. It depends on internet access, public accounts and provider availability.
 
 ## Deploy a single instance
 
+The existing [Beyond64 service](https://beyond64.onrender.com) deploys from GitHub `main`. Keep that service and its Atlas connection and signing keys. [render.yaml](render.yaml) describes the Node build, start command, health check and private settings. Routine releases use the existing Git connection.
+
+Render supplies [runtime values](https://render.com/docs/environment-variables) for the port, public URL and commit. Check [service health](https://beyond64.onrender.com/api/v1/health) with GET or HEAD. When Render supplies a full Git SHA, the response includes it in `X-Revision`. Compare it with `git rev-parse HEAD`, then verify the live UI, socket connection and the feature being released. Both Express and Socket.IO use the nearest forwarded address for rate limits on Render.
+
 1. Provision a MongoDB replica set with backups. For Atlas, create a database user with read/write access to the application database, allow the server's IP and copy the Node.js driver URI from **Connect → Drivers**. Supply the database name and correctly encoded credentials privately in `MONGODB_URI`.
 2. Set `NODE_ENV=production`, `SERVE_FRONTEND=true`, `CORS_ORIGIN=https://your-public-host` and both distinct signing secrets in the runtime secret manager. Generate at least 32 random bytes per secret. Use independent values from development.
-3. Run `npm.cmd ci --include=dev` and `npm.cmd run build` in frontend with empty Vite overrides. Keep the complete `frontend/dist` beside backend. In backend run `npm.cmd ci --omit=dev` and `npm.cmd start`. The production path uses external MongoDB.
+3. Run `npm.cmd ci --include=dev` and `npm.cmd run build` in the frontend directory. Keep the complete `frontend/dist` beside backend. In backend run `npm.cmd ci --omit=dev` and `npm.cmd start`. The production path uses external MongoDB.
 4. Terminate TLS at a trusted reverse proxy. Forward HTTP and WebSocket upgrades at `/socket.io/`, preserve Origin and allow connection idle times above the heartbeat interval. For a proxy on the same machine bind Node to loopback, overwrite `X-Forwarded-For` with the actual client IP and enable `TRUST_LOCAL_PROXY`. Prevent direct public access to the Node port.
 5. Allow outbound HTTPS to both public APIs. Check a completed import and review. Check the public health endpoint, registration, a two-browser match, a page reload and engine startup. Monitor startup and save errors, database capacity, memory and event-loop latency. Drain games before a restart.
 
@@ -231,4 +235,4 @@ The build copies an unmodified single-threaded Stockfish.js 19.0.2 worker, WASM 
 - Repetition and the fifty-move rule are automatic here. Timeout decisions use material checks for mating potential. Rare forced dead positions are not exhaustively solved. Clock displays may differ by network delay.
 - The in-app engine guard cannot prevent external help. This is a portfolio system with no anti-cheat service, password recovery or email verification. Avatars use initials and selectable colours.
 - Scaling requires shared atomic seat and challenge reservations, coordinated clock ownership, shared presence and limits, durable active positions and cross-process broadcasts. A Socket.IO Redis adapter supplies only the broadcast part.
-- No public deployment or load test is implied by the local verification. See [PROGRESS.md](PROGRESS.md) for the tested scope.
+- Local tests and live checks cover functionality. They do not measure production capacity. See [PROGRESS.md](PROGRESS.md) for the tested scope.

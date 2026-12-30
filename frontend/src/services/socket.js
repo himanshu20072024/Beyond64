@@ -1,8 +1,9 @@
 import { io } from "socket.io-client"
 
 export const socket = io(
-  import.meta.env.VITE_SOCKET_URL ||
-    (import.meta.env.PROD ? location.origin : "http://localhost:3000"),
+  import.meta.env.PROD
+    ? location.origin
+    : import.meta.env.VITE_SOCKET_URL || "http://localhost:3000",
   {
     autoConnect: false,
     withCredentials: true,

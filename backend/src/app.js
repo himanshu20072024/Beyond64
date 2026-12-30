@@ -16,13 +16,16 @@ import { failure, success } from "./utils/ApiResponse.js"
 export function createApp(store) {
   const app = express()
   app.locals.store = store
-  if (config.TRUST_LOCAL_PROXY) app.set("trust proxy", "loopback")
+  // Render terminates TLS at its reverse proxy. Trust only the nearest hop.
+  if (config.RENDER) app.set("trust proxy", 1)
+  else if (config.TRUST_LOCAL_PROXY) app.set("trust proxy", "loopback")
   app.use(
     helmet({
       contentSecurityPolicy: {
         directives: {
           scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
           workerSrc: ["'self'"],
+          connectSrc: ["'self'", config.CORS_ORIGIN.replace(/^http/, "ws")],
           upgradeInsecureRequests: config.NODE_ENV === "production" ? [] : null,
         },
       },
@@ -33,7 +36,7 @@ export function createApp(store) {
     if (!existsSync(dist + "index.html"))
       throw Error("Build the frontend before enabling static hosting.")
     app.use(express.static(dist))
-    app.get(/^(?!\/api(?:\/|$)).*/, (req, res, next) => {
+    app.get(/^(?!\/(?:api|assets|engine|socket\.io)(?:\/|$)).*/, (req, res, next) => {
       if (!req.accepts("html") || req.path.includes(".")) return next()
       res.sendFile(dist + "index.html")
     })
@@ -43,7 +46,8 @@ export function createApp(store) {
   app.use((req, res, next) => {
     res.set("Cache-Control", "no-store")
     const origin = req.get("origin")
-    if ((origin || req.method !== "GET") && origin !== config.CORS_ORIGIN) {
+    const healthProbe = req.method === "HEAD" && req.path === v1 + "/health"
+    if ((origin || (req.method !== "GET" && !healthProbe)) && origin !== config.CORS_ORIGIN) {
       return res.status(403).json(failure("Untrusted origin."))
     }
     next()
@@ -53,7 +57,10 @@ export function createApp(store) {
   app.use(express.json({ limit: "24kb" }))
   app.use(v1 + "/games", games)
   app.use(v1 + "/rooms", rooms)
-  app.get(v1 + "/health", (req, res) => res.json(success({ status: "up" })))
+  app.get(v1 + "/health", (req, res) => {
+    if (config.REVISION) res.set("X-Revision", config.REVISION)
+    res.json(success({ status: "up" }))
+  })
   app.use(v1 + "/users", users)
   app.use((req, res) => res.status(404).json(failure("Endpoint not found.")))
   app.use(handleError)
