@@ -1,7 +1,10 @@
 import { test, expect } from "@playwright/test"
 
-test("private assisted play requires consent and evaluates on both sides", async ({ browser }) => {
-  const host = await browser.newPage()
+test("private training keeps consented hints but blocks evaluations and Analysis", async ({
+  browser,
+}) => {
+  const context = await browser.newContext()
+  const host = await context.newPage()
   const other = await browser.newPage()
   await host.goto("/rooms")
   await host.getByLabel("Room name").fill("Training")
@@ -21,7 +24,12 @@ test("private assisted play requires consent and evaluates on both sides", async
   await other.getByText("Join room").click()
   for (const page of [host, other]) {
     await expect(page.getByText(/Engine assisted · Unrated/)).toBeVisible()
+    await expect(page.getByRole("meter")).toHaveCount(0)
     await expect(page.getByText(/Best move ·/)).toBeVisible({ timeout: 15000 })
   }
-  await Promise.all([host.close(), other.close()])
+  const analysis = await context.newPage()
+  await analysis.goto("/analysis")
+  await expect(analysis.getByText("Analysis paused")).toBeVisible()
+  await expect(analysis.getByRole("meter")).toHaveCount(0)
+  await Promise.all([context.close(), other.close()])
 })

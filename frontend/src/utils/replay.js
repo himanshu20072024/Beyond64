@@ -19,7 +19,7 @@ export function fromPGN(pgn) {
   chess.loadPgn(pgn)
   if (!chess.history().length && !pgn.includes("[FEN ") && !pgn.includes("[Result "))
     throw Error("No moves found")
-  return sequence(chess)
+  return { ...sequence(chess), result: chess.getHeaders().Result }
 }
 
 export function extend(line, index, move) {

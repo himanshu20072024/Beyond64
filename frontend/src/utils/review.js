@@ -1,4 +1,5 @@
 import { Chess } from "chess.js"
+import { parseScore, scoreLabel } from "./evaluation"
 import { position } from "./replay"
 
 export function classify(loss) {
@@ -36,12 +37,7 @@ const book = [
 ].map((line) => line.split(" "))
 const values = { p: 1, n: 3, b: 3, r: 5, q: 9 }
 const chance = (cp) => 1 / (1 + Math.exp(-cp / 260))
-export const display = (s) =>
-  s.mate === 0
-    ? "Checkmate"
-    : s.mate
-      ? "M" + s.mate
-      : (s.cp > 0 ? "+" : "") + (s.cp / 100).toFixed(2)
+export const display = (score) => scoreLabel(score, 2)
 
 function grade(move, fen, before, after, sign, loss, opening) {
   const a = chance(sign * before.cp),
@@ -127,11 +123,9 @@ export function summarize(line, scores) {
 
 // UCI scores are relative to the current side. Graphs always use White's perspective.
 export function readScore(text, side) {
-  const match = text.match(/\bscore (cp|mate) (-?\d+)/)
-  if (!match || /upperbound|lowerbound/.test(text)) return null
-  const value = Number(match[2]) * (side === "w" ? 1 : -1)
-  if (match[1] === "mate") return { cp: Math.sign(value) * 1000, mate: value }
-  return { cp: Math.min(1000, Math.max(-1000, value)) }
+  const score = parseScore(text, side)
+  if (!score || score.mate != null) return score
+  return { cp: Math.min(1000, Math.max(-1000, score.cp)) }
 }
 
 const memory = new Map()
@@ -209,7 +203,7 @@ export function startReview(line, depth, { progress, complete, fail }, multi = 2
       scores.push(
         current.isCheckmate() ? { cp: current.turn() === "w" ? -1000 : 1000, mate: 0 } : { cp: 0 }
       )
-      progress(scores.length)
+      progress(scores.length, scores.at(-1))
       next()
       return
     }
@@ -237,7 +231,7 @@ export function startReview(line, depth, { progress, complete, fail }, multi = 2
       if (!lines[0] || lines[0].pv[0] !== best) return error()
       const { pv, ...score } = lines[0]
       scores.push({ ...score, best, lines })
-      progress(scores.length)
+      progress(scores.length, scores.at(-1))
       next()
     }
   }

@@ -8,6 +8,8 @@ import ImportGames from "../components/ImportGames"
 import GameReview from "../components/GameReview"
 import { api, message } from "../services/api"
 import { gameName, manualSource, preview, providers } from "../services/imports"
+import EnginePanel from "../components/EvaluationBar/EnginePanel"
+import useEngine from "../hooks/useEngine"
 import EvaluationBar from "../components/EvaluationBar"
 import { Link, useLocation, useParams } from "react-router-dom"
 import { Chess } from "chess.js"
@@ -35,11 +37,11 @@ export default function Analysis() {
   const { id } = useParams()
   const { state } = useLocation()
   if (!ready) return <p>Checking game status…</p>
-  if (room?.game && !room.game.result && room.mode === "standard") {
+  if (room?.game && !room.game.result) {
     return (
       <section className="panel stack">
         <h2>Analysis paused</h2>
-        <p>Stockfish is disabled until your standard game ends.</p>
+        <p>Stockfish is disabled until your multiplayer game ends.</p>
         <Link className="primary" to="/rooms">
           Return to game
         </Link>
@@ -67,8 +69,9 @@ function AnalysisBoard({ id, data, pgn }) {
   const [variation, branch] = useState(null)
   const [index, go] = useState(0)
   const [flipped, flip] = useState(state?.side === "b")
-  const [running, setRunning] = useState(false)
+  const [partial, setPartial] = useState([])
   const [review, setReview] = useState(() => cached(original) || null)
+  const [running, setRunning] = useState(Boolean(state?.auto && original.moves.length && !review))
   const [busy, setBusy] = useState(false)
   const [retry, setRetry] = useState(false)
   const game = item?.game
@@ -141,6 +144,14 @@ function AnalysisBoard({ id, data, pgn }) {
     [variation, original, review]
   )
   const current = stats?.moves[index - 1]
+  const evaluating = !tab && !running && (!stats || live)
+  const engine = useEngine(line, index, {
+    enabled: evaluating,
+    result: variation ? undefined : game?.result || (!item && data?.score) || line.result,
+  })
+  // The meter describes the displayed position. Review arrows describe the
+  // recommendation from the position just before a played move.
+  const score = engine.score ?? (running ? partial[index] : null) ?? (stats && review.scores[index])
   const totals = useMemo(() => material(fen, line.moves, index), [fen, line, index])
   useMoveNavigation(index, line.moves.length, go, !tab)
   if (tab)
@@ -190,16 +201,23 @@ function AnalysisBoard({ id, data, pgn }) {
             </button>
           </div>
         </div>
-        <ChessBoard
-          arrow={
-            running ? null : stats && !live ? review.scores[Math.max(0, index - 1)].best : arrow
-          }
-          onMove={locked ? undefined : move}
-          fen={fen}
-          flipped={flipped}
-          last={line.moves[index - 1]}
-          grade={current}
-        />
+        <div className="evaluated-board">
+          <EvaluationBar score={score} flipped={flipped} error={engine.error} />
+          <ChessBoard
+            arrow={
+              running
+                ? null
+                : stats && !live
+                  ? review.scores[Math.max(0, index - 1)].best
+                  : engine.best && arrow
+            }
+            onMove={locked ? undefined : move}
+            fen={fen}
+            flipped={flipped}
+            last={line.moves[index - 1]}
+            grade={current}
+          />
+        </div>
         <div className="row justify-between metadata">
           <button className="icon" title="Start" disabled={!index} onClick={() => go(0)}>
             <ChevronsLeft />
@@ -288,7 +306,7 @@ function AnalysisBoard({ id, data, pgn }) {
             Return to game
           </button>
         )}
-        {!stats && <EvaluationBar fen={running ? null : fen} suggest={suggest} />}
+        {!stats && !running && <EnginePanel engine={engine} suggest={suggest} />}
         {!variation && total > 0 && (
           <GameReview
             key={original.initial + original.moves.map((m) => m.san).join(" ")}
@@ -305,6 +323,7 @@ function AnalysisBoard({ id, data, pgn }) {
             review={review}
             running={running}
             setRunning={setRunning}
+            setPartial={setPartial}
             onComplete={finish}
             busy={busy}
           />
@@ -327,7 +346,7 @@ function AnalysisBoard({ id, data, pgn }) {
         {stats && (
           <details open={live} onToggle={(e) => setLive(e.currentTarget.open)}>
             <summary>Analyze current position</summary>
-            {live && <EvaluationBar fen={running ? null : fen} suggest={suggest} />}
+            {live && !running && <EnginePanel engine={engine} suggest={suggest} />}
           </details>
         )}
         <div className="move-import">

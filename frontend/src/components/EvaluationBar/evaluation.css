@@ -1,0 +1,72 @@
+.match {
+  --meter-width: 26px;
+  --meter-space: calc(var(--meter-width) + 8px);
+}
+.evaluated-board {
+  display: grid;
+  grid-template-columns: var(--meter-width) minmax(0, 1fr);
+  column-gap: 8px;
+}
+.evaluation-meter {
+  --ivory: #f6f3e7;
+  --charcoal: #30383e;
+  position: relative;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--charcoal);
+  outline: 1px solid #ffffff18;
+  outline-offset: -1px;
+}
+.evaluation-white {
+  position: absolute;
+  inset: 0;
+  background: var(--ivory);
+  transform-origin: bottom;
+  transition: transform 300ms ease-in-out;
+}
+.evaluation-meter[data-flipped="true"] .evaluation-white {
+  transform-origin: top;
+}
+/* Anchor the score on the leading side. Its own backing keeps contrast
+   constant even when the boundary is animating across the label. */
+.evaluation-meter b {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  writing-mode: vertical-rl;
+  text-orientation: sideways;
+  transform: rotate(180deg);
+  display: grid;
+  place-items: center;
+  padding-block: 0;
+  padding-inline: 7px;
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: var(--ivory);
+  color: #182225;
+}
+.evaluation-meter b.black-ahead {
+  color: var(--ivory);
+  background: var(--charcoal);
+}
+.evaluation-meter b[data-top="true"] {
+  top: 0;
+  bottom: auto;
+}
+.game-board:has(.evaluated-board) > .player {
+  margin-left: var(--meter-space);
+}
+@media (max-width: 830px) {
+  .match {
+    --meter-width: 18px;
+  }
+  .evaluation-meter b {
+    font-size: 12px;
+  }
+  main:has(.evaluated-board) {
+    padding-inline: max(8px, 2vw);
+  }
+}

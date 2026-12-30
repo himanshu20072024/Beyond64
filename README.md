@@ -11,7 +11,7 @@ Beyond64 is an original real-time chess application for browsers. Open a private
 - **Private Rooms** — Create a lobby with separate player and spectator passwords. Share the room ID and the appropriate password privately. A friend can choose the remaining colour. Spectators see the live board and clocks.
 - **Play Online** — Registered players can post a rated challenge. The first eligible acceptance starts a game. Challenges last 60 seconds.
 - **Challenge Friend** — Search by username, select an online account and choose a preferred colour. Direct games are unrated.
-- **Analysis** — Import from Chess.com, Lichess, FEN or PGN, step through moves, explore alternatives and see a White-relative evaluation and best-move arrow. Standard play disables in-app analysis. Private assisted games require both players to consent and never change ratings.
+- **Analysis** — Import from Chess.com, Lichess, FEN or PGN, step through moves, explore alternatives and see a White-relative evaluation and best-move arrow. Active multiplayer games pause the Analysis page for players and spectators. Private assisted games require both players to consent and never change ratings.
 - **Controls** — Drag, click two squares, or focus the board and use arrow keys with Enter or Space. Escape clears selection. The board offers promotions, castling, en passant, last-move and check highlights. Use the speaker icon for optional sounds. Settings persist the board colour, coordinates and animation speed in this browser.
 - **Results** — Offer or decline a draw, resign or request a colour-swapped rematch. Signed-in players have profiles, per-speed Elo, statistics, history, PGN downloads and replay. Guests can export or review their finished game while the room is open.
 
@@ -36,7 +36,7 @@ The queue stays in the current tab. Each reply triggers a fresh legality check, 
 
 - Click a move or use the first, previous, next and latest controls. Left and Right step one half-move at a time. Home and End jump to the start and the latest position. With a board square focused, arrows still move square focus for keyboard play.
 - During replay, the board and captured pieces show the selected position. Both clocks still show the live match. **Your clock keeps running on your turn.** Move entry is disabled until you reach the latest position.
-- Look for the new-move count above the list. Choose **Return to Live** to catch up. Standard games have no engine assistance. In a mutually approved assisted room the engine panel pauses while browsing history.
+- Look for the new-move count above the list. Choose **Return to Live** to catch up. All multiplayer games hide scores until the result is final. Standard games have no engine assistance. In an unrated private assisted room, both consenting players retain best-move hints while following live play. Spectators never receive hints.
 
 The icons under each name group the opponent's pieces captured by that player. Select a capture in the list to see the attacker, victim and square. En passant shows both the victim's square and the landing square. The lead beside a player comes from material on the displayed board, counting a pawn as 1, a knight or bishop as 3, a rook as 5 and a queen as 9. A promotion changes that balance immediately. Analysis also shows material and captures for the current line. A standalone FEN has no record of earlier captures.
 
@@ -52,6 +52,10 @@ Open [Analysis](http://localhost:5173/analysis) and select **Import Games**. Gue
 | Lichess | Enter a public username to list recent games by UTC **start** date and game type, or open the eight-character public game ID directly. |
 | Game URL | Use a public HTTPS link such as `https://lichess.org/<id>` or `https://www.chess.com/game/live/<id>`. Chess.com also supports daily games. Enter either player's username and the UTC finish month so the [Published Data API](https://www.chess.com/news/view/published-data-api) can locate the game in that monthly archive. |
 | PGN / FEN | Paste one completed game or upload one text `.pgn` file up to 100,000 bytes. Use legal SAN and a consistent `1-0`, `0-1` or `1/2-1/2` result. The main line must contain 1–600 half-moves. A six-field FEN opens a position for exploration without a game score or accuracy report. |
+
+The vertical meter beside the board shows White’s evaluation in pawns. Positive numbers favour White. **M3** means White can force mate in three and **-M5** means Black can force mate in five. The ivory portion grows with White’s advantage. Flipping the board moves White’s end to the top while preserving the sign. A checkmate fills the bar for the winner. Drawn positions and the recorded end of a drawn game split it evenly.
+
+The meter follows the selected position during replay, including in completed rooms. In Game Review, the score describes the position after the selected move and the arrow shows the best alternative before that move. Expand **Analyze current position** for a fresh search at your chosen depth.
 
 Try `1. f3 e5 2. g4 Qh4# 0-1`. Use the board controls or click a move. The evaluation bar and orange best-move arrow update for the current position. Choose **Run review** for the whole game. Begin at depth 8 on slower devices. Depth 10 or 12 uses more CPU and battery. The position evaluator pauses while the review worker runs. **Cancel review**, switching to imports, resetting the board or leaving Analysis stops the job. Select a point on the graph or a flagged move to jump to it. Play an alternative move and choose **Return to game** to restore the original line.
 

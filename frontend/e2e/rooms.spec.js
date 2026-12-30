@@ -37,6 +37,10 @@ test("independent sessions create, join and watch a private room", async ({ brow
   await opponent.screenshot({ path: info.outputPath("mobile-match.png"), fullPage: true })
   const square = (page, name) => page.locator('[data-square="' + name + '"]')
   await expect(host.getByText("Stockfish 19")).toHaveCount(0)
+  for (const page of [host, opponent, watcher]) {
+    await expect(page.getByRole("meter")).toHaveCount(0)
+    await expect(page.locator(".arrow")).toHaveCount(0)
+  }
   const tab = await host.context().newPage()
   await tab.goto("/analysis")
   await expect(tab.getByText("Analysis paused")).toBeVisible()
@@ -56,6 +60,22 @@ test("independent sessions create, join and watch a private room", async ({ brow
   await host.getByText("Offer draw").click()
   await opponent.getByText("Accept draw").click()
   await expect(watcher.getByRole("dialog")).toContainText("Draw by agreement")
+  for (const page of [host, opponent, watcher]) {
+    await expect(page.locator(".evaluation-meter")).toHaveAttribute("aria-valuenow", "50")
+  }
+  await watcher.getByRole("dialog").getByText("Close").click()
+  const bar = watcher.getByRole("meter")
+  await expect(bar).toHaveText("0.0")
+  await watcher.getByTitle("Previous move").click()
+  await expect(bar).toHaveAttribute("aria-busy", "false", { timeout: 15000 })
+  await expect(bar).not.toHaveAttribute("aria-valuetext", /Draw/)
+  await watcher.getByTitle("Flip board").click()
+  await expect(bar).toHaveAttribute("data-flipped", "true")
+  const board = await watcher.locator(".board").boundingBox()
+  const bounds = await bar.boundingBox()
+  expect(bounds.height).toBe(board.height)
+  expect(bounds.y).toBe(board.y)
+  expect(board.x - bounds.x - bounds.width).toBe(8)
   const modal = opponent.getByRole("dialog")
   await expect(modal.locator(".result-grades")).toBeVisible({ timeout: 20000 })
   await modal.getByText("Game Review").click()

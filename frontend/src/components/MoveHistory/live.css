@@ -169,6 +169,12 @@
     gap: clamp(14px, 2vw, 28px);
     align-items: start;
   }
+  .match.live-match:has(.evaluated-board) {
+    grid-template-columns: minmax(
+        0,
+        calc(min(59%, max(380px, 100dvh - 254px)) + var(--meter-space))
+      ) minmax(324px, 1fr);
+  }
   .live-match > .panel {
     margin-block: 10px;
   }

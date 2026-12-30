@@ -10,7 +10,6 @@ function Graph({ scores, index, go, reviewDepth }) {
   const x = (i) => (i / last) * 1000
   const y = (cp) => 90 - 86 * Math.tanh(cp / 420)
   const path = scores.map(({ cp }, i) => x(i) + "," + y(cp)).join(" ")
-  const value = scores[index].cp
   return (
     <div className="eval-graph">
       <div className="row justify-between">
@@ -30,7 +29,7 @@ function Graph({ scores, index, go, reviewDepth }) {
           max={last}
           value={index}
           aria-label="Evaluation graph"
-          aria-valuetext={`Ply ${index}, ${value} centipawns`}
+          aria-valuetext={`Ply ${index}, ${display(scores[index])}`}
           onChange={(e) => go(Number(e.target.value))}
         />
       </div>
@@ -99,6 +98,7 @@ export default function GameReview({
   onComplete,
   running,
   setRunning,
+  setPartial,
   busy,
 }) {
   const [depth, setDepth] = useState(review?.depth || 8)
@@ -114,12 +114,16 @@ export default function GameReview({
   function run() {
     setError("")
     setCount(0)
+    setPartial([])
     setRunning(true)
     stop.current = startReview(
       line,
       depth,
       {
-        progress: setCount,
+        progress: (n, score) => {
+          setCount(n)
+          setPartial((previous) => [...previous, score])
+        },
         complete: (data) => {
           setRunning(false)
           onComplete(data)

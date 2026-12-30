@@ -89,7 +89,7 @@
   top: 24px;
   min-width: 0;
 }
-.analysis-board .board {
+.analysis-board .evaluated-board {
   margin-top: 15px;
 }
 .analysis-board .metadata {
@@ -127,11 +127,12 @@
 }
 @media (min-width: 831px) {
   .match.analysis {
-    grid-template-columns: minmax(0, 1.36fr) minmax(330px, 1fr);
+    grid-template-columns: minmax(0, calc(55% + var(--meter-space))) minmax(330px, 1fr);
+    gap: clamp(14px, 2vw, 28px);
     max-width: 1160px;
   }
   .analysis-board {
-    width: min(100%, max(360px, calc(100dvh - 205px)));
+    width: min(100%, calc(max(360px, 100dvh - 205px) + var(--meter-space)));
     margin-inline: auto;
   }
 }

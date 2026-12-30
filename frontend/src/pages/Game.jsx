@@ -1,10 +1,12 @@
+import EnginePanel from "../components/EvaluationBar/EnginePanel"
+import useEngine from "../hooks/useEngine"
 import EvaluationBar from "../components/EvaluationBar"
 import { saveFile } from "./History"
 import { Link, useNavigate } from "react-router-dom"
 import { category } from "../utils/time"
 import { material } from "../utils/material"
 import { fromPGN, position, replaySnapshot } from "../utils/replay"
-import { startReview, grades, summarize } from "../utils/review"
+import { cached, startReview, grades, summarize } from "../utils/review"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import useLiveMoves from "../hooks/useLiveMoves"
@@ -39,7 +41,25 @@ export default function Game({ room }) {
   const fen = following ? game.fen : position(line, index)
   const totals = useMemo(() => material(fen, line.moves, index), [fen, line, index])
   const { onMove, plan, autoQueen, cancel } = useLiveMoves(game, me, ready && following && !result)
-  const assisted = room.mode === "assisted" && me && !result && following
+  const assisted =
+    ready &&
+    room.type === "private" &&
+    !room.rated &&
+    room.mode === "assisted" &&
+    me &&
+    !result &&
+    following
+  const [report, setReview] = useState(null)
+  const [dismissed, dismiss] = useState(false)
+  const saved = useMemo(() => result && cached(line), [line, result])
+  const reviewed = (report || saved)?.scores[index]
+  // Only private, mutually consented training can request a hint during play.
+  // No active room processes scores or renders an evaluation meter.
+  const engine = useEngine(line, index, {
+    enabled: Boolean(assisted || (ready && result && !reviewed && (dismissed || !me))),
+    hintsOnly: !result,
+    result: result?.score,
+  })
   function go(next) {
     if (next < moves.length) {
       suggest(null)
@@ -49,7 +69,6 @@ export default function Game({ room }) {
       next >= moves.length ? null : { index: next, seen: old?.seen ?? moves.length }
     )
   }
-  const [dismissed, dismiss] = useState(false)
   async function act(action) {
     if (action === "resign" || action === "accept") cancel()
     try {
@@ -92,16 +111,25 @@ export default function Game({ room }) {
     <section className="match live-match">
       <div className="game-board">
         {card(flipped ? "w" : "b")}
-        <ChessBoard
-          arrow={assisted && arrow}
-          fen={fen}
-          flipped={flipped}
-          last={line.moves[index - 1]}
-          onMove={onMove}
-          plan={plan}
-          autoQueen={autoQueen}
-          onCancel={cancel}
-        />
+        <div className={result ? "evaluated-board" : undefined}>
+          {result && (
+            <EvaluationBar
+              score={engine.score ?? reviewed}
+              flipped={flipped}
+              error={engine.error}
+            />
+          )}
+          <ChessBoard
+            arrow={assisted && engine.best && arrow}
+            fen={fen}
+            flipped={flipped}
+            last={line.moves[index - 1]}
+            onMove={onMove}
+            plan={plan}
+            autoQueen={autoQueen}
+            onCancel={cancel}
+          />
+        </div>
         {card(flipped ? "b" : "w")}
         {plan && plan.queue.length > 0 && (
           <div className="premove-strip">
@@ -148,7 +176,7 @@ export default function Game({ room }) {
             <ArrowUpDown />
           </button>
         </div>
-        {assisted && <EvaluationBar fen={game.fen} suggest={suggest} />}
+        {assisted && <EnginePanel engine={engine} suggest={suggest} />}
         <LiveHistory
           moves={line.moves}
           index={index}
@@ -190,6 +218,7 @@ export default function Game({ room }) {
       </section>
       {result && !dismissed && (
         <PostGame
+          onReview={setReview}
           game={game}
           me={me}
           room={room}
@@ -202,7 +231,7 @@ export default function Game({ room }) {
   )
 }
 
-function PostGame({ game, me, room, user, again, close }) {
+function PostGame({ onReview, game, me, room, user, again, close }) {
   const navigate = useNavigate()
   const { result, moves, pgn } = game
   const [stats, setStats] = useState(null)
@@ -216,7 +245,10 @@ function PostGame({ game, me, room, user, again, close }) {
       stop.current = startReview(line, 8, {
         progress,
         fail,
-        complete: (data) => setStats(summarize(line, data.scores)),
+        complete: (data) => {
+          onReview(data)
+          setStats(summarize(line, data.scores))
+        },
       })
     }, 50)
     stop.current = () => clearTimeout(timer)
