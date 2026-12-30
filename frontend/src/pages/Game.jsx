@@ -1,7 +1,10 @@
 import EvaluationBar from "../components/EvaluationBar"
 import { saveFile } from "./History"
-import { Link } from "react-router-dom"
-import { useState } from "react"
+import { Link, useNavigate } from "react-router-dom"
+import { category } from "../utils/time"
+import { fromPGN } from "../utils/replay"
+import { startReview, grades, summarize } from "../utils/review"
+import { useEffect, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import useMoveSound from "../hooks/useMoveSound"
 import { Volume2, VolumeX, ArrowUpDown } from "lucide-react"
@@ -114,7 +117,11 @@ export default function Game({ room }) {
         {review}
         {result && user.guest && (
           <>
-            <Link className="primary" to="/analysis" state={{ pgn: game.pgn }}>
+            <Link
+              className="primary"
+              to="/analysis"
+              state={{ pgn: game.pgn, players: room.seats, side: me, auto: true }}
+            >
               Review game
             </Link>
             <button onClick={() => saveFile(new Blob([game.pgn]), id)}>Download PGN</button>
@@ -123,15 +130,131 @@ export default function Game({ room }) {
         {result && again}
       </section>
       {result && !dismissed && (
-        <Modal
-          title={result.winner ? (result.winner === "w" ? "White wins" : "Black wins") : "Draw"}
+        <PostGame
+          game={game}
+          me={me}
+          room={room}
+          user={user}
+          again={again}
           close={() => dismiss(true)}
-        >
-          <p>{status}</p>
-          {review}
-          {again}
-        </Modal>
+        />
       )}
     </section>
+  )
+}
+
+function PostGame({ game, me, room, user, again, close }) {
+  const navigate = useNavigate()
+  const { result, moves, pgn } = game
+  const [stats, setStats] = useState(null)
+  const [count, progress] = useState(0)
+  const [message, fail] = useState("")
+  const stop = useRef(null)
+  useEffect(() => {
+    if (!me || !moves.length) return
+    const timer = setTimeout(() => {
+      const line = fromPGN(pgn)
+      stop.current = startReview(line, 8, {
+        progress,
+        fail,
+        complete: (data) => setStats(summarize(line, data.scores)),
+      })
+    }, 50)
+    stop.current = () => clearTimeout(timer)
+    return () => {
+      clearTimeout(timer)
+      stop.current?.()
+    }
+  }, [pgn, me, moves.length])
+  const delta = result.changes?.[me]
+  const time = room.control.minutes + "+" + room.control.increment
+  const rating = user.ratings?.[category(time).toLowerCase()]
+  const outcome = !result.winner
+    ? "Draw"
+    : !me
+      ? result.winner === "w"
+        ? "White wins"
+        : "Black wins"
+      : result.winner === me
+        ? "Victory"
+        : "Defeat"
+  async function newGame() {
+    try {
+      await send("room:leave")
+      navigate("/play?time=" + encodeURIComponent(time))
+    } catch (err) {
+      toast(err.message)
+    }
+  }
+  return (
+    <Modal title={outcome} close={close}>
+      <p>
+        {result.score} · {result.reason}
+      </p>
+      {me && room.rated && (
+        <h3>
+          {category(time)} Elo{" "}
+          {delta == null ? (
+            "pending"
+          ) : (
+            <>
+              {rating}{" "}
+              <span style={{ color: delta < 0 ? "#ff978a" : "var(--accent)" }}>
+                Rating change {delta > 0 ? "+" : ""}
+                {delta}
+              </span>
+            </>
+          )}
+        </h3>
+      )}
+      {!room.rated && <small>Unrated game</small>}
+      {me && moves.length > 0 && (
+        <>
+          {stats ? (
+            <div className="result-grades">
+              {Object.keys(grades).map((label) => {
+                const n = stats.moves.filter((m) => m.side === me && m.label === label).length
+                return n ? (
+                  <span key={label} style={{ color: grades[label][1] }}>
+                    {n} {label}
+                  </span>
+                ) : null
+              })}
+            </div>
+          ) : (
+            message || (
+              <div className="row">
+                <small>
+                  Stockfish · {count}/{moves.length + 1}
+                </small>
+                <progress style={{ width: "30%" }} value={count} max={moves.length + 1} />
+                <button
+                  className="small"
+                  onClick={() => {
+                    stop.current?.()
+                    fail("Analysis cancelled")
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            )
+          )}
+        </>
+      )}
+      {me && (
+        <Link
+          className="primary"
+          to={user.guest || !result.changes ? "/analysis" : "/analysis/" + game.id}
+          state={{ pgn, auto: true, players: room.seats, side: me }}
+        >
+          {moves.length ? "Game Review" : "Review game"}
+        </Link>
+      )}
+      <div className="pair">
+        <button onClick={newGame}>New Game</button>
+        {again}
+      </div>
+    </Modal>
   )
 }

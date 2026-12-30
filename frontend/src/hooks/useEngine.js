@@ -8,8 +8,10 @@ export default function useEngine(fen, depth) {
     const worker = new Worker("/engine/stockfish-19-lite-single.js")
     const sign = fen.split(" ")[1] === "w" ? 1 : -1
     let result = { fen, depth }
-    worker.onerror = () =>
+    worker.onerror = () => {
+      worker.terminate()
       set({ ...result, error: "Engine unavailable. Reload the page to retry." })
+    }
     worker.onmessage = ({ data }) => {
       if (data === "uciok") worker.postMessage("isready")
       if (data === "readyok") {
@@ -29,6 +31,7 @@ export default function useEngine(fen, depth) {
         set(result)
       }
       if (data.startsWith("bestmove")) {
+        worker.terminate()
         const best = data.match(/^bestmove ([a-h][1-8][a-h][1-8][qrbn]?)/)?.[1]
         set({ ...result, best, done: true })
       }

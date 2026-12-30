@@ -28,12 +28,17 @@ export default function MoveHistory({ moves, go, index, initial }) {
           <span>…</span>
         </>
       )}
-      {moves.map(({ san }, i) => (
+      {moves.map(({ san, icon, color, label }, i) => (
         <Fragment key={i}>
           {(i + offset) % 2 === 0 && <small>{(i + offset) / 2 + first}.</small>}
           {go ? (
             <button aria-pressed={index === i + 1} onClick={() => go(i + 1)}>
-              {san}
+              {san}{" "}
+              {icon && (
+                <b aria-hidden="true" title={label} style={{ color }}>
+                  {icon}
+                </b>
+              )}
             </button>
           ) : (
             <span>{san}</span>

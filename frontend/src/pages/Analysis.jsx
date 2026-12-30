@@ -1,4 +1,5 @@
-import { useState } from "react"
+import { useEffect, useMemo, useState } from "react"
+import { cached, summarize } from "../utils/review"
 import { useSelector } from "react-redux"
 import ImportGames from "../components/ImportGames"
 import GameReview from "../components/GameReview"
@@ -52,7 +53,9 @@ function Workspace({ id, pgn }) {
 }
 
 function AnalysisBoard({ id, data, pgn }) {
+  const { state } = useLocation()
   const user = useSelector((s) => s.user)
+  const [live, setLive] = useState(false)
   const [arrow, suggest] = useState(null)
   const [input, write] = useState("")
   const [tab, browse] = useState(null)
@@ -60,9 +63,9 @@ function AnalysisBoard({ id, data, pgn }) {
   const [original, setOriginal] = useState(() => (pgn ? fromPGN(pgn) : sequence(new Chess())))
   const [variation, branch] = useState(null)
   const [index, go] = useState(0)
-  const [flipped, flip] = useState(false)
+  const [flipped, flip] = useState(state?.side === "b")
   const [running, setRunning] = useState(false)
-  const [review, setReview] = useState(null)
+  const [review, setReview] = useState(() => cached(original) || null)
   const [busy, setBusy] = useState(false)
   const [retry, setRetry] = useState(false)
   const game = item?.game
@@ -74,7 +77,9 @@ function AnalysisBoard({ id, data, pgn }) {
     const replay = source?.pgn ? fromPGN(source.pgn) : sequence(new Chess(source?.initial))
     setItem(next || {})
     setOriginal(replay)
-    setReview(source?.review || null)
+    setReview(
+      cached(replay, source?.review?.depth, source?.review?.multi) || source?.review || null
+    )
     setRetry(false)
     setRunning(false)
     branch(null)
@@ -97,7 +102,11 @@ function AnalysisBoard({ id, data, pgn }) {
 
   async function storeReview(key, result) {
     try {
-      await api.patch("/imports/" + key, { review: result })
+      // Preserve the existing strict v1 library contract.
+      const { version, depth, scores } = result
+      await api.patch("/imports/" + key, {
+        review: { version, depth, scores: scores.map(({ lines, ...score }) => score) },
+      })
       setRetry(false)
       toast("Review saved")
     } catch (err) {
@@ -115,14 +124,41 @@ function AnalysisBoard({ id, data, pgn }) {
     } = await api.post("/imports", item.source, { timeout: 24000 })
     setItem({ game: saved.game })
     toast(saved.created ? "Saved to library" : "Already in library")
-    if (review) await storeReview(saved.game._id, review)
-    else if (saved.game.review) setReview(saved.game.review)
+    if (saved.game.review) {
+      setReview(cached(original, saved.game.review.depth) || saved.game.review)
+    } else if (review) await storeReview(saved.game._id, review)
   }
   function move(next) {
     const updated = extend(line, index, next)
     branch({ line: updated, origin: variation ? Math.min(variation.origin, index) : index })
     go(index + 1)
   }
+  const stats = useMemo(
+    () => (!variation && review ? summarize(original, review.scores) : null),
+    [variation, original, review]
+  )
+  const current = stats?.moves[index - 1]
+  useEffect(() => {
+    if (tab) return
+    function navigate(e) {
+      if (
+        e.defaultPrevented ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        e.target.closest("input,textarea,select,[contenteditable]")
+      )
+        return
+      const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: line.moves.length }[
+        e.key
+      ]
+      if (next == null) return
+      e.preventDefault()
+      go(Math.max(0, Math.min(line.moves.length, next)))
+    }
+    window.addEventListener("keydown", navigate)
+    return () => window.removeEventListener("keydown", navigate)
+  }, [tab, index, line])
   if (tab)
     return (
       <ImportGames
@@ -171,11 +207,13 @@ function AnalysisBoard({ id, data, pgn }) {
           </div>
         </div>
         <ChessBoard
-          arrow={running ? null : arrow}
+          arrow={
+            running ? null : stats && !live ? review.scores[Math.max(0, index - 1)].best : arrow
+          }
           onMove={locked ? undefined : move}
           fen={fen}
           flipped={flipped}
-          last={line.moves[index - 1]}
+          last={current || line.moves[index - 1]}
         />
         <div className="row justify-between metadata">
           <button className="icon" title="Start" disabled={!index} onClick={() => go(0)}>
@@ -265,10 +303,18 @@ function AnalysisBoard({ id, data, pgn }) {
             Return to game
           </button>
         )}
-        <EvaluationBar fen={running ? null : fen} suggest={suggest} />
+        {!stats && <EvaluationBar fen={running ? null : fen} suggest={suggest} />}
         {!variation && total > 0 && (
           <GameReview
+            key={original.initial + original.moves.map((m) => m.san).join(" ")}
             line={original}
+            stats={stats}
+            auto={!item && state?.auto}
+            names={
+              game
+                ? [game.white, game.black]
+                : ["w", "b"].map((c) => data?.players[c].username || state?.players?.[c].username)
+            }
             index={index}
             go={go}
             review={review}
@@ -278,7 +324,18 @@ function AnalysisBoard({ id, data, pgn }) {
             busy={busy}
           />
         )}
-        <MoveHistory initial={line.initial} moves={line.moves} index={index} go={go} />
+        <MoveHistory
+          initial={line.initial}
+          moves={stats?.moves || line.moves}
+          index={index}
+          go={go}
+        />
+        {stats && (
+          <details open={live} onToggle={(e) => setLive(e.currentTarget.open)}>
+            <summary>Analyze current position</summary>
+            {live && <EvaluationBar fen={running ? null : fen} suggest={suggest} />}
+          </details>
+        )}
         <div className="move-import">
           <label>
             FEN or PGN

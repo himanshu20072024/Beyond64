@@ -95,6 +95,13 @@ export default function ChessBoard({ fen, flipped, last, onMove, arrow }) {
             type="button"
             key={square}
             data-square={square}
+            style={
+              last?.color && [last.from, last.to].includes(square)
+                ? {
+                    background: "color-mix(in srgb," + last.color + " 55%,var(--tile))",
+                  }
+                : undefined
+            }
             aria-label={square + " " + title}
             tabIndex={focus === square ? 0 : -1}
             onFocus={() => setFocus(square)}
@@ -118,6 +125,11 @@ export default function ChessBoard({ fen, flipped, last, onMove, arrow }) {
               if (!drag.current?.suppress) choose(square)
             }}
           >
+            {last?.icon && last.to === square && (
+              <span className="grade-marker" style={{ background: last.color }} title={last.label}>
+                {last.icon}
+              </span>
+            )}
             {i % 8 === 0 && <small className="rank">{square[1]}</small>}
             {i >= 56 && <small className="file">{square[0]}</small>}
             {piece && <Piece {...piece} />}

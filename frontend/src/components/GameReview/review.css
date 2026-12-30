@@ -135,3 +135,76 @@
     margin-inline: auto;
   }
 }
+
+.grade-marker {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 4.8cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #101c1c;
+  font: 900 2.7cqw system-ui;
+  box-shadow: 0 1px 5px #0006;
+  pointer-events: none;
+}
+.review-person,
+.result-grades {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.review-person span,
+.result-grades span {
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: #273537;
+}
+.review-person .avatar-w {
+  background: #edeada;
+  color: #101c1c;
+}
+.review-scores > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.grade-row {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  text-align: center;
+  padding: 5px;
+  border-bottom: 1px solid var(--edge);
+}
+.review-note {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-left: 4px solid;
+  background: #111718;
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.review .row {
+  flex-wrap: wrap;
+}
+.review .issues:empty {
+  display: none;
+}
+dialog .pair {
+  flex-wrap: wrap;
+}
+@media (max-width: 480px) {
+  dialog .pair {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .review-scores > div {
+    padding: 8px;
+  }
+}
